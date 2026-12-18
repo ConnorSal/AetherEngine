@@ -8,7 +8,7 @@ on:
 jobs:
   windows:
     name: Windows x64 (${{ matrix.preset }})
-    runs-on: windows-2022
+    runs-on: windows-2025
     strategy:
       fail-fast: false
       matrix:
@@ -36,8 +36,9 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }}
 
       - name: Get WARP
-        # The 'gpu' tests render on WARP, the software rasterizer. The one built into Windows Server is too old
-        # for shader model 6.6, so put the current one from NuGet next to the test executable.
+        # The 'gpu' tests render on WARP, the software rasterizer. Use the current one from NuGet, placed next
+        # to the test executable. (Windows Server 2022's D3D12 runtime stops at shader model 6.5 and refuses
+        # the Agility SDK, hence the Server 2025 runner.)
         shell: pwsh
         run: |
           Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Direct3D.WARP -OutFile "$env:RUNNER_TEMP/warp.zip"
