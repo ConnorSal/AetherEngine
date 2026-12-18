@@ -30,6 +30,10 @@ struct AssetGuid
     static AssetGuid Derive(const AssetGuid& file, std::string_view name);
     // 32 hex digits (dashes are allowed and ignored). std::nullopt for anything else.
     static std::optional<AssetGuid> Parse(std::string_view text);
+    // The GUID that a string ID from before milestone 6 ("builtin/Cube", "sample/Checker") stands for:
+    // the built-in asset's, or Derive(zero GUID, id). Applications that registered such IDs register
+    // these GUIDs instead, and their old scene files keep working.
+    static AssetGuid FromLegacyId(std::string_view id);
 
     std::string ToString() const;
 };

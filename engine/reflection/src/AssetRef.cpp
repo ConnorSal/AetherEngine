@@ -112,6 +112,15 @@ std::string AssetGuid::ToString() const
     return text;
 }
 
+AssetGuid AssetGuid::FromLegacyId(std::string_view id)
+{
+    if (const std::optional<AssetGuid> guid = builtin::FromLegacyName(id))
+    {
+        return *guid;
+    }
+    return Derive(AssetGuid{}, id);
+}
+
 namespace builtin
 {
 

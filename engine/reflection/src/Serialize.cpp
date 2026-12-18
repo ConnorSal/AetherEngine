@@ -285,9 +285,9 @@ bool DeserializeValue(const ValueType& type, void* value, const DataNode& data,
                 asset->guid = *guid;
                 return true;
             }
-            if (const std::optional<AssetGuid> guid = builtin::FromLegacyName(data.Text()))
+            if (data.Text().find('/') != std::string_view::npos)
             {
-                asset->guid = *guid;
+                asset->guid = AssetGuid::FromLegacyId(data.Text()); // a scene file from before milestone 6
                 return true;
             }
         }

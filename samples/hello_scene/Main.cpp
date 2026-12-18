@@ -26,6 +26,11 @@
 namespace
 {
 
+// The sample's own textures, registered with the SceneRenderer. Scene files written before milestone 6
+// named them "sample/Ring" and "sample/Checker"; these are the GUIDs those IDs load as.
+const AssetGuid kRingTexture = AssetGuid::FromLegacyId("sample/Ring");
+const AssetGuid kCheckerTexture = AssetGuid::FromLegacyId("sample/Checker");
+
 using namespace aether;
 
 constexpr std::string_view kLog = "HelloScene";
@@ -123,10 +128,10 @@ void BuildDefaultScene(Scene& scene)
     scene.GetTransform(ground).position = {0.0f, -0.1f, 0.0f};
     scene.GetTransform(ground).scale = Vec3(6.0f);
     MeshRenderer& groundMesh = scene.Add<MeshRenderer>(ground);
-    groundMesh.mesh = AssetRef("builtin/Plane");
+    groundMesh.mesh = AssetRef(builtin::kPlane);
     groundMesh.baseColor = {0.5f, 0.5f, 0.52f, 1.0f};
     groundMesh.roughness = 0.8f;
-    groundMesh.baseColorTexture = AssetRef("sample/Checker");
+    groundMesh.baseColorTexture = AssetRef(kCheckerTexture);
 
     // A spinning parent with two children: the cube and a small moon that orbits with it.
     const Entity spinner = scene.CreateEntity("Spinner");
@@ -137,7 +142,7 @@ void BuildDefaultScene(Scene& scene)
 
     const Entity cube = scene.CreateEntity("Cube", spinner);
     MeshRenderer& cubeMesh = scene.Add<MeshRenderer>(cube);
-    cubeMesh.mesh = AssetRef("builtin/Cube");
+    cubeMesh.mesh = AssetRef(builtin::kCube);
     cubeMesh.baseColor = {0.9f, 0.35f, 0.1f, 1.0f};
     cubeMesh.roughness = 0.45f;
 
@@ -145,14 +150,14 @@ void BuildDefaultScene(Scene& scene)
     scene.GetTransform(moon).position = {0.95f, 0.0f, 0.0f};
     scene.GetTransform(moon).scale = Vec3(0.3f);
     MeshRenderer& moonMesh = scene.Add<MeshRenderer>(moon);
-    moonMesh.mesh = AssetRef("builtin/Sphere");
+    moonMesh.mesh = AssetRef(builtin::kSphere);
     moonMesh.baseColor = {0.75f, 0.8f, 0.95f, 1.0f};
 
     const Entity gold = scene.CreateEntity("Gold Sphere");
     scene.GetTransform(gold).position = {0.9f, 0.6f, 0.0f};
     scene.GetTransform(gold).scale = Vec3(1.2f);
     MeshRenderer& goldMesh = scene.Add<MeshRenderer>(gold);
-    goldMesh.mesh = AssetRef("builtin/Sphere");
+    goldMesh.mesh = AssetRef(builtin::kSphere);
     goldMesh.baseColor = {1.0f, 0.78f, 0.34f, 1.0f};
     goldMesh.metallic = 1.0f;
     goldMesh.roughness = 0.3f;
@@ -161,7 +166,7 @@ void BuildDefaultScene(Scene& scene)
     const Entity ring = scene.CreateEntity("Ring Sprite");
     scene.GetTransform(ring).position = {120.0f, 120.0f, 0.0f};
     SpriteRenderer& ringSprite = scene.Add<SpriteRenderer>(ring);
-    ringSprite.texture = AssetRef("sample/Ring");
+    ringSprite.texture = AssetRef(kRingTexture);
     ringSprite.size = {96.0f, 96.0f};
     ringSprite.color = {0.3f, 0.8f, 1.0f, 1.0f};
     ringSprite.layer = 1;
@@ -169,7 +174,7 @@ void BuildDefaultScene(Scene& scene)
     const Entity card = scene.CreateEntity("Card Sprite");
     scene.GetTransform(card).position = {1170.0f, 610.0f, 0.0f};
     SpriteRenderer& cardSprite = scene.Add<SpriteRenderer>(card);
-    cardSprite.texture = AssetRef("sample/Checker");
+    cardSprite.texture = AssetRef(kCheckerTexture);
     cardSprite.size = {128.0f, 128.0f};
     Spin& cardSpin = scene.Add<Spin>(card);
     cardSpin.axis = {0.0f, 0.0f, 1.0f};
@@ -210,9 +215,9 @@ protected:
         }
         m_sceneRenderer.RegisterBuiltinMeshes();
         const std::vector<u8> ring = MakeRingTexture(128);
-        m_sceneRenderer.RegisterTexture("sample/Ring", m_renderer.CreateTexture(128, 128, ring, "Ring"));
+        m_sceneRenderer.RegisterTexture(kRingTexture, m_renderer.CreateTexture(128, 128, ring, "Ring"));
         const std::vector<u8> checker = MakeCheckerTexture(64, 8);
-        m_sceneRenderer.RegisterTexture("sample/Checker",
+        m_sceneRenderer.RegisterTexture(kCheckerTexture,
                                         m_renderer.CreateTexture(64, 64, checker, "Checker"));
 
         // 1. Build the scene in code and save it, the first time (or with --reset).

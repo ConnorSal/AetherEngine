@@ -287,25 +287,31 @@ u32 Renderer::GetOutputHeight() const
 
 MeshHandle Renderer::CreateMesh(const MeshData& mesh, std::string_view debugName)
 {
-    if (mesh.vertices.empty() || mesh.indices.empty())
+    return CreateMesh(mesh.vertices, mesh.indices, debugName);
+}
+
+MeshHandle Renderer::CreateMesh(std::span<const MeshVertex> meshVertices, std::span<const u32> meshIndices,
+                                std::string_view debugName)
+{
+    if (meshVertices.empty() || meshIndices.empty())
     {
         AE_LOG_ERROR(kLogCategory, "CreateMesh '{}': the mesh is empty", debugName);
         return {};
     }
     GpuMesh gpu;
     rhi::BufferDesc vertices;
-    vertices.size = mesh.vertices.size() * sizeof(MeshVertex);
+    vertices.size = meshVertices.size() * sizeof(MeshVertex);
     vertices.stride = sizeof(MeshVertex);
     vertices.usage = rhi::BufferUsage::ShaderResource;
     vertices.debugName = debugName;
-    gpu.vertices = m_device->CreateBuffer(vertices, mesh.vertices.data());
+    gpu.vertices = m_device->CreateBuffer(vertices, meshVertices.data());
 
     rhi::BufferDesc indices;
-    indices.size = mesh.indices.size() * sizeof(u32);
+    indices.size = meshIndices.size() * sizeof(u32);
     indices.usage = rhi::BufferUsage::Index;
     indices.debugName = debugName;
-    gpu.indices = m_device->CreateBuffer(indices, mesh.indices.data());
-    gpu.indexCount = static_cast<u32>(mesh.indices.size());
+    gpu.indices = m_device->CreateBuffer(indices, meshIndices.data());
+    gpu.indexCount = static_cast<u32>(meshIndices.size());
 
     if (!gpu.vertices || !gpu.indices)
     {
@@ -342,6 +348,12 @@ rhi::TextureHandle Renderer::CreateTexture(u32 width, u32 height, std::span<cons
     desc.usage = rhi::TextureUsage::ShaderResource;
     desc.debugName = debugName;
     return m_device->CreateTexture(desc, rgba.data());
+}
+
+rhi::TextureHandle Renderer::CreateTexture(const rhi::TextureDesc& desc,
+                                           std::span<const rhi::TextureSubresourceData> mips)
+{
+    return m_device->CreateTexture(desc, mips);
 }
 
 void Renderer::DestroyTexture(rhi::TextureHandle texture)

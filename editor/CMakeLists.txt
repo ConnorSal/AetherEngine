@@ -5,6 +5,7 @@
 #                     the Hierarchy, Inspector, Scene view and Console panels (Windows only, like the renderer).
 #   AetherEditor      the executable.
 add_library(AetherEditorCore STATIC
+    core/include/aether/editor/AssetTools.h
     core/include/aether/editor/EditorCamera.h
     core/include/aether/editor/EditorMath.h
     core/include/aether/editor/Gizmo.h
@@ -14,6 +15,7 @@ add_library(AetherEditorCore STATIC
     core/include/aether/editor/SceneViewTools.h
     core/include/aether/editor/Selection.h
     core/include/aether/editor/UndoStack.h
+    core/src/AssetTools.cpp
     core/src/EditorCamera.cpp
     core/src/EditorMath.cpp
     core/src/Gizmo.cpp
@@ -26,7 +28,7 @@ add_library(AetherEditorCore STATIC
 add_library(Aether::EditorCore ALIAS AetherEditorCore)
 target_include_directories(AetherEditorCore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/core/include")
 target_compile_features(AetherEditorCore PUBLIC cxx_std_20)
-target_link_libraries(AetherEditorCore PUBLIC Aether::Scene Aether::Platform)
+target_link_libraries(AetherEditorCore PUBLIC Aether::Scene Aether::Assets Aether::Platform)
 aether_configure_target(AetherEditorCore "Editor")
 
 if(NOT WIN32 OR NOT AETHER_BUILD_EDITOR)

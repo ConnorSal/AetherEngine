@@ -2,8 +2,10 @@
 
 #include <aether/core/Assert.h>
 
+#include <algorithm>
 #include <cstring>
 #include <string>
+#include <vector>
 
 namespace aether::rhi::d3d12
 {
@@ -809,7 +811,8 @@ bool D3D12Device::CreateTextureViews(TextureResource& texture)
     return true;
 }
 
-TextureHandle D3D12Device::CreateTexture(const TextureDesc& desc, const void* initialData, u32 rowPitch)
+TextureHandle D3D12Device::CreateTexture(const TextureDesc& desc,
+                                         std::span<const TextureSubresourceData> initialData)
 {
     if (desc.width == 0 || desc.height == 0 || desc.format == Format::Unknown ||
         desc.usage == TextureUsage::None)
@@ -821,6 +824,22 @@ TextureHandle D3D12Device::CreateTexture(const TextureDesc& desc, const void* in
     const bool isRenderTarget = HasFlag(desc.usage, TextureUsage::RenderTarget);
     const bool isDepth = HasFlag(desc.usage, TextureUsage::DepthStencil);
     const bool isShaderResource = HasFlag(desc.usage, TextureUsage::ShaderResource);
+    const FormatInfo& formatInfo = GetFormatInfo(desc.format);
+    if (formatInfo.isCompressed && (desc.usage != TextureUsage::ShaderResource || desc.width % 4 != 0 ||
+                                    desc.height % 4 != 0))
+    {
+        AE_LOG_ERROR(kLogCategory,
+                     "CreateTexture '{}': block-compressed textures must be sampled only and a multiple of "
+                     "4 pixels in size ({}x{})",
+                     desc.debugName, desc.width, desc.height);
+        return {};
+    }
+    if (!initialData.empty() && initialData.size() != desc.mipLevels)
+    {
+        AE_LOG_ERROR(kLogCategory, "CreateTexture '{}': initial data for {} of {} mip levels", desc.debugName,
+                     initialData.size(), desc.mipLevels);
+        return {};
+    }
     if (isDepth != IsDepthFormat(desc.format))
     {
         AE_LOG_ERROR(kLogCategory,
@@ -879,7 +898,7 @@ TextureHandle D3D12Device::CreateTexture(const TextureDesc& desc, const void* in
     TextureResource texture;
     texture.desc = desc;
     texture.desc.debugName = {};
-    texture.state = initialData      ? ResourceState::CopyDest
+    texture.state = !initialData.empty() ? ResourceState::CopyDest
                     : isDepth        ? ResourceState::DepthWrite
                     : isRenderTarget ? ResourceState::RenderTarget
                                      : ResourceState::Common;
@@ -896,20 +915,19 @@ TextureHandle D3D12Device::CreateTexture(const TextureDesc& desc, const void* in
 
     if (!CreateTextureViews(texture))
     {
-        m_rtvHeap.Free(texture.rtv);
-        m_dsvHeap.Free(texture.dsv);
-        m_dsvHeap.Free(texture.dsvReadOnly);
-        m_resourceHeap.Free(texture.srv);
+        DestroyViews(texture);
         return {};
     }
 
-    if (initialData)
+    if (!initialData.empty())
     {
-        D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint{};
-        UINT numRows = 0;
-        UINT64 rowSize = 0;
+        const u32 mipCount = static_cast<u32>(initialData.size());
+        std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> footprints(mipCount);
+        std::vector<UINT> numRows(mipCount);
+        std::vector<UINT64> rowSizes(mipCount);
         UINT64 totalBytes = 0;
-        m_device->GetCopyableFootprints(&resourceDesc, 0, 1, 0, &footprint, &numRows, &rowSize, &totalBytes);
+        m_device->GetCopyableFootprints(&resourceDesc, 0, mipCount, 0, footprints.data(), numRows.data(),
+                                        rowSizes.data(), &totalBytes);
 
         ComPtr<ID3D12Resource> staging;
         const D3D12_HEAP_PROPERTIES uploadHeap = HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
@@ -921,15 +939,21 @@ TextureHandle D3D12Device::CreateTexture(const TextureDesc& desc, const void* in
                      "Create texture staging buffer") ||
             !CheckHr(staging->Map(0, nullptr, &mapped), "Map texture staging buffer"))
         {
+            DestroyViews(texture);
             return {};
         }
-        const u32 srcPitch = rowPitch != 0 ? rowPitch : desc.width * GetFormatInfo(desc.format).bytesPerPixel;
-        const auto* src = static_cast<const u8*>(initialData);
-        auto* dst = static_cast<u8*>(mapped) + footprint.Offset;
-        for (UINT row = 0; row < numRows; ++row)
+        for (u32 mip = 0; mip < mipCount; ++mip)
         {
-            std::memcpy(dst + static_cast<usize>(row) * footprint.Footprint.RowPitch,
-                        src + static_cast<usize>(row) * srcPitch, static_cast<usize>(rowSize));
+            const u32 mipWidth = std::max(1u, desc.width >> mip);
+            const u32 srcPitch = initialData[mip].rowPitch != 0 ? initialData[mip].rowPitch
+                                                                : GetTightRowPitch(desc.format, mipWidth);
+            const auto* src = static_cast<const u8*>(initialData[mip].data);
+            auto* dst = static_cast<u8*>(mapped) + footprints[mip].Offset;
+            for (UINT row = 0; row < numRows[mip]; ++row)
+            {
+                std::memcpy(dst + static_cast<usize>(row) * footprints[mip].Footprint.RowPitch,
+                            src + static_cast<usize>(row) * srcPitch, static_cast<usize>(rowSizes[mip]));
+            }
         }
         staging->Unmap(0, nullptr);
 
@@ -938,15 +962,18 @@ TextureHandle D3D12Device::CreateTexture(const TextureDesc& desc, const void* in
         ExecuteImmediate(
             [&](ID3D12GraphicsCommandList* list)
             {
-                D3D12_TEXTURE_COPY_LOCATION dstLocation{};
-                dstLocation.pResource = texture.resource.Get();
-                dstLocation.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-                dstLocation.SubresourceIndex = 0;
-                D3D12_TEXTURE_COPY_LOCATION srcLocation{};
-                srcLocation.pResource = staging.Get();
-                srcLocation.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
-                srcLocation.PlacedFootprint = footprint;
-                list->CopyTextureRegion(&dstLocation, 0, 0, 0, &srcLocation, nullptr);
+                for (u32 mip = 0; mip < mipCount; ++mip)
+                {
+                    D3D12_TEXTURE_COPY_LOCATION dstLocation{};
+                    dstLocation.pResource = texture.resource.Get();
+                    dstLocation.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+                    dstLocation.SubresourceIndex = mip;
+                    D3D12_TEXTURE_COPY_LOCATION srcLocation{};
+                    srcLocation.pResource = staging.Get();
+                    srcLocation.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+                    srcLocation.PlacedFootprint = footprints[mip];
+                    list->CopyTextureRegion(&dstLocation, 0, 0, 0, &srcLocation, nullptr);
+                }
                 const D3D12_RESOURCE_BARRIER barrier = TransitionBarrier(
                     texture.resource.Get(), D3D12_RESOURCE_STATE_COPY_DEST, ToD3D12State(finalState));
                 list->ResourceBarrier(1, &barrier);
@@ -970,6 +997,15 @@ TextureHandle D3D12Device::RegisterExternalTexture(ComPtr<ID3D12Resource> resour
         return {};
     }
     return m_textures.Allocate(std::move(texture));
+}
+
+void D3D12Device::DestroyViews(TextureResource& texture)
+{
+    m_rtvHeap.Free(texture.rtv);
+    m_dsvHeap.Free(texture.dsv);
+    m_dsvHeap.Free(texture.dsvReadOnly);
+    m_resourceHeap.Free(texture.srv);
+    texture.rtv = texture.dsv = texture.dsvReadOnly = texture.srv = kInvalidDescriptor;
 }
 
 void D3D12Device::DestroyImmediately(TextureHandle handle)

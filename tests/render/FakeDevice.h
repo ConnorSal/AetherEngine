@@ -59,7 +59,9 @@ public:
 
     const rhi::DeviceInfo& GetInfo() const override { return m_info; }
     rhi::BufferHandle CreateBuffer(const rhi::BufferDesc&, const void*) override { return {}; }
-    rhi::TextureHandle CreateTexture(const rhi::TextureDesc& desc, const void*, u32) override
+    using rhi::IDevice::CreateTexture;
+    rhi::TextureHandle CreateTexture(const rhi::TextureDesc& desc,
+                                     std::span<const rhi::TextureSubresourceData>) override
     {
         createdTextures.push_back(desc);
         createdTextures.back().debugName = {};

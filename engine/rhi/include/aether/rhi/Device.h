@@ -130,9 +130,16 @@ public:
     // Initial data is copied into GpuOnly buffers through a staging buffer, and written straight into
     // Upload buffers. Returns a null handle and logs on failure.
     virtual BufferHandle CreateBuffer(const BufferDesc& desc, const void* initialData = nullptr) = 0;
-    // `initialData` holds mip 0 with rows `rowPitch` bytes apart (0 = tightly packed).
-    virtual TextureHandle CreateTexture(const TextureDesc& desc, const void* initialData = nullptr,
-                                        u32 rowPitch = 0) = 0;
+    // `initialData` is empty (no upload) or holds every mip level, from mip 0 down. Textures with initial
+    // data end in ShaderResource (when sampled). Derived classes add `using IDevice::CreateTexture;`.
+    virtual TextureHandle CreateTexture(const TextureDesc& desc,
+                                        std::span<const TextureSubresourceData> initialData) = 0;
+    // `initialData` holds mip 0 with rows `rowPitch` bytes apart (0 = tightly packed); for one-mip textures.
+    TextureHandle CreateTexture(const TextureDesc& desc, const void* initialData = nullptr, u32 rowPitch = 0)
+    {
+        const TextureSubresourceData mip0{initialData, rowPitch};
+        return CreateTexture(desc, initialData ? std::span(&mip0, 1) : std::span<const TextureSubresourceData>());
+    }
     virtual PipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc& desc) = 0;
 
     // Destruction is deferred until the GPU has finished every frame that might use the resource.

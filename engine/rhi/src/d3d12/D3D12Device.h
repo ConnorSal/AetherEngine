@@ -121,7 +121,9 @@ public:
     // IDevice
     const DeviceInfo& GetInfo() const override { return m_info; }
     BufferHandle CreateBuffer(const BufferDesc& desc, const void* initialData) override;
-    TextureHandle CreateTexture(const TextureDesc& desc, const void* initialData, u32 rowPitch) override;
+    using IDevice::CreateTexture;
+    TextureHandle CreateTexture(const TextureDesc& desc,
+                                std::span<const TextureSubresourceData> initialData) override;
     PipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc& desc) override;
     void Destroy(BufferHandle buffer) override;
     void Destroy(TextureHandle texture) override;
@@ -180,6 +182,7 @@ private:
     bool CreateRootSignature();
     bool CreateDynamicRing(u32 bytesPerFrame);
     bool CreateTextureViews(TextureResource& texture);
+    void DestroyViews(TextureResource& texture);
 
     // Records work on a separate list, submits it and waits (initial data uploads).
     template<typename RecordFn>

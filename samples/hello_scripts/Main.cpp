@@ -68,7 +68,7 @@ void SetField(void* data, std::string_view type, std::string_view field, const T
     }
 }
 
-Entity AddMesh(Scene& scene, std::string_view name, std::string_view mesh, Vec3 position, Vec4 color)
+Entity AddMesh(Scene& scene, std::string_view name, const AssetGuid& mesh, Vec3 position, Vec4 color)
 {
     const Entity entity = scene.CreateEntity(name);
     scene.GetTransform(entity).position = position;
@@ -97,19 +97,19 @@ void BuildDefaultScene(Scene& scene)
     light.intensity = 3.5f;
 
     const Entity ground =
-        AddMesh(scene, "Ground", "builtin/Plane", {0.0f, -0.1f, 0.0f}, {0.5f, 0.5f, 0.52f, 1.0f});
+        AddMesh(scene, "Ground", builtin::kPlane, {0.0f, -0.1f, 0.0f}, {0.5f, 0.5f, 0.52f, 1.0f});
     scene.GetTransform(ground).scale = Vec3(8.0f);
     scene.Get<MeshRenderer>(ground).roughness = 0.85f;
 
     // Turns about Y at 90 degrees per second (the C# default), tipped over so the turning shows.
     const Entity spinner =
-        AddMesh(scene, "Spinner", "builtin/Cube", {-1.8f, 0.7f, 0.0f}, {0.9f, 0.35f, 0.1f, 1.0f});
+        AddMesh(scene, "Spinner", builtin::kCube, {-1.8f, 0.7f, 0.0f}, {0.9f, 0.35f, 0.1f, 1.0f});
     scene.GetTransform(spinner).rotation = Quat::FromAxisAngle({1.0f, 0.0f, 0.0f}, math::ToRadians(25.0f));
     AddScript(scene, spinner, "HelloScripts.Rotator");
 
     // Bobs up and down with orbs circling it.
     const Entity planet =
-        AddMesh(scene, "Planet", "builtin/Sphere", {0.0f, 0.9f, 0.0f}, {1.0f, 0.78f, 0.34f, 1.0f});
+        AddMesh(scene, "Planet", builtin::kSphere, {0.0f, 0.9f, 0.0f}, {1.0f, 0.78f, 0.34f, 1.0f});
     scene.GetTransform(planet).scale = Vec3(0.9f);
     scene.Get<MeshRenderer>(planet).metallic = 1.0f;
     scene.Get<MeshRenderer>(planet).roughness = 0.3f;
@@ -119,7 +119,7 @@ void BuildDefaultScene(Scene& scene)
 
     // Changes colour, and turns slowly about Z.
     const Entity rainbow =
-        AddMesh(scene, "Rainbow", "builtin/Cube", {1.8f, 0.7f, 0.0f}, {1.0f, 1.0f, 1.0f, 1.0f});
+        AddMesh(scene, "Rainbow", builtin::kCube, {1.8f, 0.7f, 0.0f}, {1.0f, 1.0f, 1.0f, 1.0f});
     AddScript(scene, rainbow, "HelloScripts.ColorCycler");
     void* rotator = AddScript(scene, rainbow, "HelloScripts.Rotator");
     SetField(rotator, "HelloScripts.Rotator", "degreesPerSecond", 30.0f);
