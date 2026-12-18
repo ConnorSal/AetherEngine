@@ -3,9 +3,16 @@
 #   aether_add_shaders(<target> SOURCES a.hlsl b.hlsl ... [INCLUDES common.hlsli ...])
 #
 # Every source is compiled twice, VSMain as vs_6_6 and PSMain as ps_6_6, into
-# ${AETHER_SHADER_OUTPUT_DIR}/<Name>.vs.cso and <Name>.ps.cso. Debug builds keep debug info embedded for PIX
-# and RenderDoc; other builds are optimized. aether_add_executable copies the folder next to each program.
-set(AETHER_SHADER_OUTPUT_DIR "${CMAKE_BINARY_DIR}/shaders/$<CONFIG>")
+# ${AETHER_SHADER_OUTPUT_DIR}/<Name>.vs.cso and <Name>.ps.cso, which is the shaders\ folder next to the
+# executables (they all share one output folder). Debug builds keep debug info embedded for PIX and RenderDoc;
+# other builds are optimized.
+get_property(_aether_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(_aether_multi_config)
+    set(AETHER_BIN_DIR "${CMAKE_BINARY_DIR}/bin/$<CONFIG>")
+else()
+    set(AETHER_BIN_DIR "${CMAKE_BINARY_DIR}/bin")
+endif()
+set(AETHER_SHADER_OUTPUT_DIR "${AETHER_BIN_DIR}/shaders")
 
 function(aether_add_shaders target)
     cmake_parse_arguments(ARG "" "" "SOURCES;INCLUDES" ${ARGN})

@@ -27,4 +27,10 @@ aether_add_module(Rhi
 # ID3D12SDKConfiguration1 and falls back to the OS runtime where Windows refuses them.
 get_target_property(_aether_d3d12_core Microsoft::DirectX12-Core IMPORTED_LOCATION_RELEASE)
 get_target_property(_aether_d3d12_layers Microsoft::DirectX12-Layers IMPORTED_LOCATION_DEBUG)
-set(AETHER_AGILITY_DLLS "${_aether_d3d12_core};${_aether_d3d12_layers}" CACHE INTERNAL "")
+add_custom_target(AetherD3D12Runtime ALL
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${AETHER_BIN_DIR}/D3D12"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_aether_d3d12_core}" "${_aether_d3d12_layers}"
+            "${AETHER_BIN_DIR}/D3D12"
+    COMMENT "Copying the D3D12 Agility SDK runtime to ${AETHER_BIN_DIR}/D3D12"
+    VERBATIM)
+set_target_properties(AetherD3D12Runtime PROPERTIES FOLDER "Engine")

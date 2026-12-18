@@ -39,25 +39,14 @@ function(aether_copy_runtime_dlls target)
     endif()
 endfunction()
 
-# Agility SDK: the D3D12 runtime DLLs go to <exe folder>/D3D12/, where the RHI looks for them.
-function(aether_use_d3d12_runtime target)
-    if(NOT TARGET AetherRhi)
-        return()
-    endif()
-    add_custom_command(TARGET ${target} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${target}>/D3D12"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${AETHER_AGILITY_DLLS} "$<TARGET_FILE_DIR:${target}>/D3D12"
-        VERBATIM)
-endfunction()
-
-function(aether_use_shaders target)
-    if(NOT TARGET AetherShaders)
-        return()
-    endif()
-    add_dependencies(${target} AetherShaders)
-    add_custom_command(TARGET ${target} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory "${AETHER_SHADER_OUTPUT_DIR}" "$<TARGET_FILE_DIR:${target}>/shaders"
-        VERBATIM)
+# Every executable lands in the same folder, so the shared runtime files (shaders, the D3D12 Agility SDK in
+# D3D12\) are produced there once by their own targets; executables only depend on them.
+function(aether_use_render_runtime target)
+    foreach(dependency AetherShaders AetherD3D12Runtime)
+        if(TARGET ${dependency})
+            add_dependencies(${target} ${dependency})
+        endif()
+    endforeach()
 endfunction()
 
 function(aether_add_executable name)
@@ -69,8 +58,7 @@ function(aether_add_executable name)
     endif()
     aether_configure_target(${name} "${ARG_FOLDER}")
     aether_copy_runtime_dlls(${name})
-    aether_use_d3d12_runtime(${name})
-    aether_use_shaders(${name})
+    aether_use_render_runtime(${name})
     if(MSVC)
         set_target_properties(${name} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${name}>")
     endif()
