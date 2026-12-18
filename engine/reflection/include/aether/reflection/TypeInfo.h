@@ -127,6 +127,7 @@ struct FieldInfo
     f32 rangeMin = 0.0f;
     f32 rangeMax = 0.0f;
     std::string tooltip;
+    std::string assetType; // FieldKind::Asset: the kind of asset expected ("Mesh", "Texture"); empty: any
 
     void* Get(void* object) const { return static_cast<u8*>(object) + offset; }
     const void* Get(const void* object) const { return static_cast<const u8*>(object) + offset; }
@@ -353,6 +354,12 @@ public:
         Last().rangeMin = min;
         Last().rangeMax = max;
         return Flags(FieldFlags::HasRange);
+    }
+    // For an AssetRef field: the asset type the Inspector offers ("Mesh", "Texture", "Material", ...).
+    TypeBuilder& AssetType(std::string_view type)
+    {
+        Last().assetType = std::string(type);
+        return *this;
     }
     TypeBuilder& Tooltip(std::string_view text)
     {

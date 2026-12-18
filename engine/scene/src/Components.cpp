@@ -223,16 +223,22 @@ void RegisterSceneTypes()
 
             types.Struct<MeshRenderer>()
                 .Field("mesh", &MeshRenderer::mesh)
+                .AssetType("Mesh")
+                .Field("material", &MeshRenderer::material)
+                .AssetType("Material")
+                .Tooltip("A material asset. When set, it is used instead of the values below")
                 .Field("baseColor", &MeshRenderer::baseColor)
                 .Color()
                 .Field("metallic", &MeshRenderer::metallic)
                 .Range(0.0f, 1.0f)
                 .Field("roughness", &MeshRenderer::roughness)
                 .Range(0.0f, 1.0f)
-                .Field("baseColorTexture", &MeshRenderer::baseColorTexture);
+                .Field("baseColorTexture", &MeshRenderer::baseColorTexture)
+                .AssetType("Texture");
 
             types.Struct<SpriteRenderer>()
                 .Field("texture", &SpriteRenderer::texture)
+                .AssetType("Texture")
                 .Field("color", &SpriteRenderer::color)
                 .Color()
                 .Field("size", &SpriteRenderer::size)

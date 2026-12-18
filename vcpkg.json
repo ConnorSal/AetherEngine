@@ -5,16 +5,21 @@
   "description": "AetherEngine: 2D and 3D game engine with a C++20 core, an ImGui editor and C# scripting",
   "supports": "windows & x64",
   "dependencies": [
+    "cgltf",
     "directx-dxc",
     "directx-headers",
     "directx12-agility",
+    "directxtex",
     {
       "name": "imgui",
       "features": [
         "docking-experimental"
       ]
     },
-    "sdl3"
+    "miniaudio",
+    "sdl3",
+    "stb",
+    "xxhash"
   ],
   "default-features": [
     "tests"

@@ -127,7 +127,7 @@ DataNode SerializeValue(const ValueType& type, const void* value, const Serializ
     case FieldKind::Asset:
     {
         const AssetRef& asset = *static_cast<const AssetRef*>(value);
-        return asset.IsSet() ? DataNode::MakeString(asset.id) : DataNode();
+        return asset.IsSet() ? DataNode::MakeScalar(asset.guid.ToString()) : DataNode();
     }
     case FieldKind::Entity:
     {
@@ -270,13 +270,30 @@ bool DeserializeValue(const ValueType& type, void* value, const DataNode& data,
         return false;
     }
     case FieldKind::Asset:
-        if (data.IsNull() || data.IsScalar())
+    {
+        auto* asset = static_cast<AssetRef*>(value);
+        if (data.IsNull() || (data.IsScalar() && data.Text().empty()))
         {
-            static_cast<AssetRef*>(value)->id = data.Text();
+            *asset = {};
             return true;
         }
-        Warn(context, data, path, "expected an asset ID");
+        if (data.IsScalar())
+        {
+            // A GUID, or a built-in asset's name from before milestone 6 ("builtin/Cube").
+            if (const std::optional<AssetGuid> guid = AssetGuid::Parse(data.Text()))
+            {
+                asset->guid = *guid;
+                return true;
+            }
+            if (const std::optional<AssetGuid> guid = builtin::FromLegacyName(data.Text()))
+            {
+                asset->guid = *guid;
+                return true;
+            }
+        }
+        Warn(context, data, path, "expected an asset GUID (32 hex digits)");
         return false;
+    }
     case FieldKind::Entity:
     {
         u32 raw = 0;

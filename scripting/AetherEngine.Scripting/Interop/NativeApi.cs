@@ -109,7 +109,7 @@ namespace AetherEngine.Interop
         public uint MeshRendererRoughnessOffset;
         public uint StringSize;
         public uint AssetRefSize;
-        public uint Padding;
+        public uint MeshRendererMaterialOffset;
         public ulong MeshRendererTypeId;
 
         public delegate* unmanaged<int, byte*, int, void> Log;

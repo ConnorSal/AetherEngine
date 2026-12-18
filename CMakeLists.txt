@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.28)
 project(AetherEngine
     VERSION 0.1.0
     DESCRIPTION "2D and 3D game engine with a C++20 core, an ImGui editor and C# scripting"
-    LANGUAGES CXX)
+    LANGUAGES C CXX) # C: ufbx (FBX import) is a C library
 
 if(WIN32 AND NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR

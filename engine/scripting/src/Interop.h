@@ -15,7 +15,7 @@
 namespace aether::scripting
 {
 
-inline constexpr u32 kInteropVersion = 1;
+inline constexpr u32 kInteropVersion = 2; // 2: AssetRef is a 128-bit GUID (milestone 6)
 
 struct ManagedFieldDesc
 {
@@ -84,15 +84,15 @@ struct NativeApi
     u32 meshRendererMetallicOffset;
     u32 meshRendererRoughnessOffset;
     u32 stringSize; // sizeof(std::string), the stride of a list of strings
-    u32 assetRefSize;
-    u32 padding;
+    u32 assetRefSize; // 16: AssetRef is a GUID, read and written in place
+    u32 meshRendererMaterialOffset;
     u64 meshRendererTypeId;
 
     // Logging (any thread).
     void (*log)(i32 level, const char* text, i32 length);
     i32 (*isMainThread)();
 
-    // Values inside component data. `kind` is FieldKind::String or FieldKind::Asset.
+    // Values inside component data. `kind` is FieldKind::String.
     void (*stringSet)(void* value, i32 kind, const char* text, i32 length);
     i32 (*stringGet)(const void* value, i32 kind, const char** text);
     i32 (*listSize)(const void* list, i32 elementKind, i32 elementSize);

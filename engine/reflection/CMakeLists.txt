@@ -9,6 +9,7 @@ aether_add_module(Reflection
         include/aether/reflection/TypeId.h
         include/aether/reflection/TypeInfo.h
         include/aether/reflection/Yaml.h
+        src/AssetRef.cpp
         src/DataNode.cpp
         src/DynamicType.cpp
         src/Serialize.cpp

@@ -121,7 +121,7 @@ TEST_SUITE("scripting")
         CHECK(FieldOf<Vec4>(scene, entity, "TestScripts.Mover", "tint") == Vec4{1.0f, 0.5f, 0.25f, 1.0f});
         CHECK(FieldOf<Quat>(scene, entity, "TestScripts.Mover", "spin").w == 1.0f);
         CHECK(FieldOf<u8>(scene, entity, "TestScripts.Mover", "mode") == 5);
-        CHECK(FieldOf<AssetRef>(scene, entity, "TestScripts.Mover", "mesh").id == "builtin/Cube");
+        CHECK(FieldOf<AssetRef>(scene, entity, "TestScripts.Mover", "mesh").guid == builtin::kCube);
         CHECK(FieldOf<std::vector<f32>>(scene, entity, "TestScripts.Mover", "weights") ==
               std::vector<f32>{1.0f, 2.0f, 3.0f});
         CHECK(FieldOf<std::vector<std::string>>(scene, entity, "TestScripts.Mover", "tags") ==
@@ -172,7 +172,7 @@ TEST_SUITE("scripting")
         const Entity spawned = scene.FindByName("Spawned");
         REQUIRE(spawned);
         CHECK(scene.GetParent(spawned) == b);
-        CHECK(scene.Get<MeshRenderer>(spawned).mesh.id == "builtin/Sphere");
+        CHECK(scene.Get<MeshRenderer>(spawned).mesh.guid == builtin::kSphere);
         // The spawned Mover was created, then updated in the same frame from y = 5 along +X at speed 1.
         CHECK(scene.GetTransform(spawned).position.y == 5.0f);
         CHECK(scene.GetTransform(spawned).position.x == doctest::Approx(0.5f));

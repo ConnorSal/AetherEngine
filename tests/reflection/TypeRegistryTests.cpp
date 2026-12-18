@@ -40,7 +40,7 @@ struct Everything
     Vec4 color = {0.5f, 0.25f, 1.0f, 1.0f};
     Quat rotation;
     Shape shape = Shape::Square;
-    AssetRef asset{"builtin/Cube"};
+    AssetRef asset{builtin::kCube};
     Inner inner;
     std::vector<f32> numbers = {1.0f, 2.0f};
     std::vector<Inner> inners;
@@ -192,7 +192,7 @@ TEST_SUITE("Reflection")
         const DataNode data = Serialize(source, context);
         CHECK(data.Find("runtimeOnly") == nullptr);
         CHECK(data.Find("shape")->Text() == "Star");
-        CHECK(data.Find("asset")->Text() == "builtin/Cube");
+        CHECK(data.Find("asset")->Text() == "00000000000000000000000000000101");
 
         // Through text and back.
         const std::string text = WriteYaml(data);
@@ -211,7 +211,7 @@ TEST_SUITE("Reflection")
         CHECK(loaded.color == source.color);
         CHECK(loaded.rotation == source.rotation); // exact: floats round-trip bit for bit
         CHECK(loaded.shape == Shape::Star);
-        CHECK(loaded.asset.id == "builtin/Cube");
+        CHECK(loaded.asset.guid == builtin::kCube);
         REQUIRE(loaded.inners.size() == 2);
         CHECK(loaded.inners[1].label == "b");
         CHECK(loaded.names == source.names);

@@ -7,7 +7,7 @@ namespace AetherEngine.Interop
     /// <summary>The engine's function table and helpers to call it.</summary>
     internal static unsafe class Native
     {
-        internal const uint InteropVersion = 1;
+        internal const uint InteropVersion = 2;
 
         internal static NativeApi Api;
         internal static int MainThreadId;

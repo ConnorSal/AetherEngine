@@ -60,7 +60,7 @@ TEST_SUITE("gpu")
         const Entity ground = built.CreateEntity("Ground", parent);
         built.GetTransform(ground).scale = Vec3(4.0f);
         MeshRenderer& mesh = built.Add<MeshRenderer>(ground);
-        mesh.mesh = AssetRef("builtin/Plane");
+        mesh.mesh = AssetRef(builtin::kPlane);
         mesh.baseColor = {1.0f, 0.0f, 0.0f, 1.0f};
         mesh.roughness = 1.0f;
 
@@ -71,7 +71,7 @@ TEST_SUITE("gpu")
         sprite.color = {0.0f, 1.0f, 0.0f, 1.0f};
 
         const Entity missing = built.CreateEntity("Missing mesh");
-        built.Add<MeshRenderer>(missing).mesh = AssetRef("nothing/here");
+        built.Add<MeshRenderer>(missing).mesh = AssetRef(AssetGuid{0x1234, 0x5678});
 
         Scene scene;
         const SceneLoadResult result = LoadSceneFromText(scene, SaveSceneToText(built));
