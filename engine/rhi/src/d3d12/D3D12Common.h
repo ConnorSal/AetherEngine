@@ -4,7 +4,10 @@
 #include <aether/core/Log.h>
 #include <aether/rhi/RhiTypes.h>
 
-#include <d3d12.h>
+// The D3D12 headers from the directx-headers package, not the Windows SDK's older copy: their
+// D3D12_SDK_VERSION must match the Agility SDK runtime we ship (both 1.621), or the runtime refuses to load
+// (0x887E0003).
+#include <directx/d3d12.h>
 #include <dxgi1_6.h>
 #include <wrl/client.h>
 

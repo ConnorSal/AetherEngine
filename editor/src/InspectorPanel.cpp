@@ -788,7 +788,7 @@ void InspectorPanel::DrawAddComponent(std::span<const Entity> entities)
         ImGui::SetKeyboardFocusHere();
     }
     ImGui::SetNextItemWidth(220.0f * ImGui::GetStyle().FontScaleDpi);
-    filter.Draw("##search");
+    filter.DrawWithHint("##search", "Search");
 
     std::vector<const ComponentType*> types;
     ComponentRegistry::Global().ForEach(
