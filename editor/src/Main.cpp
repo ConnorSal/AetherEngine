@@ -1,8 +1,10 @@
 // AetherEditor: the scene editor.
 //
-//   AetherEditor.exe [--scene <file>] [--reset-layout] [--warp] [--d3d-debug] [--no-vsync] [--max-frames N]
+//   AetherEditor.exe [--project <folder>] [--scene <file>] [--reset-layout] [--warp] [--d3d-debug] [--no-vsync]
+//                    [--max-frames N]
 //
-//   --scene <file>   open this scene at startup (otherwise a new scene with a camera, a light and a cube)
+//   --project <dir>  open this project (a folder with Assets/); otherwise the last one, else the sample project
+//   --scene <file>   open this scene at startup (otherwise the project's first scene, or a new scene)
 //   --reset-layout   start with the default panel layout (Window > Reset Layout does the same while running)
 #include <aether/platform/FileSystem.h>
 #include <aether/runtime/RendererCommandLine.h>
@@ -28,6 +30,10 @@ int main(int argc, char** argv)
     if (const auto value = commandLine.GetValue("scene"))
     {
         editorDesc.scenePath = aether::fs::Path(std::string(*value));
+    }
+    if (const auto value = commandLine.GetValue("project"))
+    {
+        editorDesc.projectPath = aether::fs::Path(std::string(*value));
     }
     editorDesc.resetLayout = commandLine.HasFlag("reset-layout");
 

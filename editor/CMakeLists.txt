@@ -43,6 +43,7 @@ aether_add_shaders(AetherEditorShaders
 set_target_properties(AetherEditorShaders PROPERTIES FOLDER "Editor")
 
 add_library(AetherEditorLib STATIC
+    src/AssetBrowserPanel.cpp
     src/ConsolePanel.cpp
     src/Editor.cpp
     src/Editor.h
@@ -68,6 +69,8 @@ aether_add_executable(AetherEditor
         src/Main.cpp
     DEPS
         Aether::EditorLib)
+target_compile_definitions(AetherEditor PRIVATE
+    AETHER_SAMPLE_PROJECT_DIR="${PROJECT_SOURCE_DIR}/samples/SampleProject")
 
 if(AETHER_BUILD_TESTS)
     # Smoke test: start the editor, draw 120 frames and quit. Needs a GPU, so CI skips 'smoke'.

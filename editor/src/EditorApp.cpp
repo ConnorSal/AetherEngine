@@ -17,6 +17,8 @@ namespace
 {
 
 constexpr std::string_view kLog = "Editor";
+// The last project the editor opened, kept next to the executable.
+constexpr std::string_view kLastProjectFile = "AetherEditor.project";
 
 } // namespace
 
@@ -62,7 +64,7 @@ bool EditorApp::OnInit()
         AE_LOG_ERROR(kLog, "Could not start the renderer (see the messages above)");
         return false;
     }
-    m_sceneRenderer = std::make_unique<SceneRenderer>(m_renderer);
+    m_sceneRenderer = std::make_unique<SceneRenderer>(m_renderer, &m_assets);
     m_sceneRenderer->RegisterBuiltinMeshes();
 
     IMGUI_CHECKVERSION();
@@ -101,7 +103,10 @@ bool EditorApp::OnInit()
 #if defined(AETHER_HAS_SCRIPTING)
     services.scripts = m_scripts.get();
 #endif
+    services.assets = &m_assets;
+    services.openProject = [this](const fs::Path& root) { return OpenProject(root); };
     m_editor = std::make_unique<Editor>(std::move(services));
+    OpenProject(ChooseStartupProject());
     if (io.IniFilename && !fs::Exists(fs::Path(m_iniPath)))
     {
         AE_LOG_INFO(kLog, "First start: using the default panel layout");
@@ -111,8 +116,64 @@ bool EditorApp::OnInit()
     {
         m_editor->OpenScene(m_editorDesc.scenePath);
     }
+    else if (m_assets.IsOpen())
+    {
+        // Start in the project's first scene, if it has one.
+        for (const auto& record : m_assets.GetRecords())
+        {
+            if (record->path.ends_with(".scene"))
+            {
+                m_editor->OpenScene(m_assets.GetAbsolutePath(record->path));
+                break;
+            }
+        }
+    }
 
     AE_LOG_INFO(kLog, "Editor ready. Press F1 for the controls");
+    return true;
+}
+
+fs::Path EditorApp::ChooseStartupProject() const
+{
+    if (!m_editorDesc.projectPath.empty())
+    {
+        return m_editorDesc.projectPath;
+    }
+    const fs::Path lastFile = fs::GetExecutableDirectory() / kLastProjectFile;
+    if (fs::Exists(lastFile))
+    {
+        if (const std::optional<std::string> text = fs::ReadText(lastFile))
+        {
+            std::string line = text->substr(0, text->find_first_of("\r\n"));
+            const fs::Path last = fs::Path(std::u8string(line.begin(), line.end()));
+            if (!line.empty() && fs::Exists(last / "Assets"))
+            {
+                return last;
+            }
+        }
+    }
+#if defined(AETHER_SAMPLE_PROJECT_DIR)
+    // A build from the source tree starts with the sample project.
+    if (const fs::Path sample = fs::Path(AETHER_SAMPLE_PROJECT_DIR); fs::Exists(sample / "Assets"))
+    {
+        return sample;
+    }
+#endif
+    return fs::GetExecutableDirectory() / "Projects" / "NewProject";
+}
+
+bool EditorApp::OpenProject(const fs::Path& projectRoot)
+{
+    m_sceneRenderer->ReleaseLoadedAssets();
+    if (!m_assets.Open(projectRoot))
+    {
+        AE_LOG_ERROR(kLog, "Could not open the project at {}", projectRoot.string());
+        return false;
+    }
+    const std::u8string root = m_assets.GetProjectRoot().u8string();
+    fs::WriteText(fs::GetExecutableDirectory() / kLastProjectFile, std::string(root.begin(), root.end()) + "\n");
+    AE_LOG_INFO(kLog, "Opened the project {} ({} assets)", m_assets.GetProjectRoot().string(),
+                m_assets.GetRecords().size());
     return true;
 }
 
@@ -182,6 +243,8 @@ void EditorApp::OnUpdate(f64 dt)
         m_scripts->Update(static_cast<f32>(dt));
     }
 #endif
+    // Finished imports and changed files: the SceneRenderer reloads what changed when it next draws it.
+    m_assets.Update(dt);
     m_imguiPlatform.NewFrame(dt);
     ImGui::NewFrame();
     m_editor->DrawUi(dt);
@@ -258,6 +321,7 @@ void EditorApp::OnShutdown()
         m_imgui = nullptr;
     }
     m_sceneRenderer.reset();
+    m_assets.Close();
     m_renderer.Shutdown();
     if (m_logSink)
     {

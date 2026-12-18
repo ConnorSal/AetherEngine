@@ -1,5 +1,6 @@
 #pragma once
 
+#include <aether/assets/AssetDatabase.h>
 #include <aether/core/LogSinks.h>
 #include <aether/render/Renderer.h>
 #include <aether/runtime/Application.h>
@@ -25,6 +26,7 @@ struct EditorAppDesc
 {
     render::RendererDesc renderer;
     fs::Path scenePath;       // opened at startup when set (--scene)
+    fs::Path projectPath;     // opened at startup when set (--project); else the last one, else the sample
     bool resetLayout = false; // ignore imgui.ini (--reset-layout)
 };
 
@@ -45,11 +47,14 @@ protected:
 
 private:
     void SetupImGuiStyle(f32 scale);
+    bool OpenProject(const fs::Path& projectRoot);
+    fs::Path ChooseStartupProject() const;
     void LoadFonts(f32 scale);
 
     EditorAppDesc m_editorDesc;
     render::Renderer m_renderer;
     std::unique_ptr<SceneRenderer> m_sceneRenderer;
+    assets::AssetDatabase m_assets;
     std::shared_ptr<RingBufferLogSink> m_logSink;
 
     ImGuiContext* m_imgui = nullptr;

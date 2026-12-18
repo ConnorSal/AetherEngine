@@ -804,6 +804,16 @@ bool D3D12Device::CreateTextureViews(TextureResource& texture)
         srv.Format = ToDxgiSrvFormat(desc.format);
         srv.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
         srv.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+        if (desc.format == Format::R8_UNORM || desc.format == Format::BC4_UNORM)
+        {
+            // Single-channel textures read as grey (r, r, r, 1), so previews show them as they are; shaders
+            // that want the value read .r as before.
+            srv.Shader4ComponentMapping = D3D12_ENCODE_SHADER_4_COMPONENT_MAPPING(
+                D3D12_SHADER_COMPONENT_MAPPING_FROM_MEMORY_COMPONENT_0,
+                D3D12_SHADER_COMPONENT_MAPPING_FROM_MEMORY_COMPONENT_0,
+                D3D12_SHADER_COMPONENT_MAPPING_FROM_MEMORY_COMPONENT_0,
+                D3D12_SHADER_COMPONENT_MAPPING_FORCE_VALUE_1);
+        }
         srv.Texture2D.MostDetailedMip = 0;
         srv.Texture2D.MipLevels = desc.mipLevels;
         m_device->CreateShaderResourceView(texture.resource.Get(), &srv, m_resourceHeap.GetCpu(texture.srv));

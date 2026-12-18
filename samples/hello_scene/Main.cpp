@@ -26,12 +26,12 @@
 namespace
 {
 
+using namespace aether;
+
 // The sample's own textures, registered with the SceneRenderer. Scene files written before milestone 6
 // named them "sample/Ring" and "sample/Checker"; these are the GUIDs those IDs load as.
 const AssetGuid kRingTexture = AssetGuid::FromLegacyId("sample/Ring");
 const AssetGuid kCheckerTexture = AssetGuid::FromLegacyId("sample/Checker");
-
-using namespace aether;
 
 constexpr std::string_view kLog = "HelloScene";
 

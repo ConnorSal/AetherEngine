@@ -68,7 +68,7 @@ void SceneRenderer::RegisterBuiltinMeshes()
 {
     const auto add = [this](const AssetGuid& guid, const render::MeshData& data)
     {
-        const std::string name = builtin::GetName(guid);
+        const std::string name(builtin::GetName(guid));
         RegisterMesh(guid, m_renderer.CreateMesh(data, name), render::ComputeBounds(data));
     };
     add(builtin::kCube, render::MakeCube(1.0f));

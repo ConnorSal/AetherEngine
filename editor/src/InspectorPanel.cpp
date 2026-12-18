@@ -1,7 +1,9 @@
 #include <aether/math/Common.h>
 #include <aether/reflection/Serialize.h>
+#include <aether/reflection/Yaml.h>
 #include <aether/scene/SceneSerializer.h>
 
+#include "ImGuiRenderer.h"
 #include "Panels.h"
 #include <imgui_internal.h> // ImGuiItemFlags_MixedValue helpers
 
@@ -133,7 +135,11 @@ void InspectorPanel::Draw()
     if (ImGui::Begin(kInspectorWindow))
     {
         const std::vector<Entity> entities = m_editor.GetSelectedEntities();
-        if (entities.empty())
+        if (entities.empty() && m_editor.GetSelectedAsset())
+        {
+            DrawAsset(m_editor.GetSelectedAsset());
+        }
+        else if (entities.empty())
         {
             DrawSceneSettings();
         }
@@ -678,48 +684,7 @@ bool InspectorPanel::DrawValue(const char* id, const refl::ValueType& type, cons
     }
 
     case refl::FieldKind::Asset:
-    {
-        auto* asset = static_cast<AssetRef*>(value);
-        bool changed = false;
-        const char* preview = asset->IsSet() ? asset->id.c_str() : "None";
-        if (ImGui::BeginCombo(id, preview))
-        {
-            if (ImGui::Selectable("None", !asset->IsSet()) && asset->IsSet())
-            {
-                asset->id.clear();
-                changed = true;
-            }
-            std::vector<std::string> known;
-            if (m_editor.m_services.sceneRenderer)
-            {
-                known = m_editor.m_services.sceneRenderer->GetMeshIds();
-            }
-            else
-            {
-                known = {"builtin/Cube", "builtin/Plane", "builtin/Sphere"};
-            }
-            for (const std::string& option : known)
-            {
-                if (ImGui::Selectable(option.c_str(), option == asset->id) && option != asset->id)
-                {
-                    asset->id = option;
-                    changed = true;
-                }
-            }
-            ImGui::Separator();
-            ImGui::TextDisabled("Or type an asset ID:");
-            std::string typed = asset->id;
-            ImGui::SetNextItemWidth(-FLT_MIN);
-            if (InputString("##typed", typed, ImGuiInputTextFlags_EnterReturnsTrue))
-            {
-                asset->id = typed;
-                changed = true;
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndCombo();
-        }
-        return changed;
-    }
+        return DrawAssetField(id, field, *static_cast<AssetRef*>(value));
 
     case refl::FieldKind::Entity:
     {
@@ -908,6 +873,326 @@ void InspectorPanel::CommitEdit()
     if (!changes.empty())
     {
         m_editor.GetDocument().Push(std::make_unique<EditComponentsCommand>(m_editName, std::move(changes)));
+    }
+}
+
+// Assets ----------------------------------------------------------------------------------------------------
+
+bool InspectorPanel::DrawAssetField(const char* id, const refl::FieldInfo* field, AssetRef& asset)
+{
+    const std::string wanted = field ? field->assetType : std::string();
+    bool changed = false;
+    const std::string preview = asset.IsSet() ? m_editor.GetAssetName(asset.guid) : "None";
+    const f32 buttonWidth = ImGui::GetFrameHeight();
+    ImGui::SetNextItemWidth(std::max(ImGui::GetContentRegionAvail().x - buttonWidth - 4.0f, 40.0f));
+    if (ImGui::BeginCombo(id, preview.c_str(), ImGuiComboFlags_HeightLarge))
+    {
+        if (ImGui::IsWindowAppearing())
+        {
+            m_assetSearch.clear();
+            ImGui::SetKeyboardFocusHere();
+        }
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        InputString("##search", m_assetSearch);
+        if (ImGui::Selectable("None", !asset.IsSet()) && asset.IsSet())
+        {
+            asset = {};
+            changed = true;
+        }
+        for (const AssetChoice& choice : ListAssetChoices(m_editor.GetAssets(), wanted))
+        {
+            if (!MatchesSearch(choice.name, m_assetSearch))
+            {
+                continue;
+            }
+            ImGui::PushID(choice.guid.ToString().c_str());
+            if (ImGui::Selectable(choice.name.c_str(), choice.guid == asset.guid) && choice.guid != asset.guid)
+            {
+                asset = AssetRef(choice.guid);
+                changed = true;
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+    // Drop an asset from the Assets panel onto the field.
+    if (ImGui::BeginDragDropTarget())
+    {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kAssetPayload, ImGuiDragDropFlags_AcceptBeforeDelivery))
+        {
+            AssetGuid guid;
+            std::memcpy(&guid, payload->Data, sizeof(AssetGuid));
+            if (payload->IsDelivery() && IsAssetTypeAccepted(wanted, m_editor.GetAssetType(guid)))
+            {
+                asset = AssetRef(guid);
+                changed = true;
+            }
+        }
+        ImGui::EndDragDropTarget();
+    }
+    if (asset.IsSet())
+    {
+        ImGui::SetItemTooltip("%s\nGUID %s", m_editor.GetAssetName(asset.guid).c_str(), asset.guid.ToString().c_str());
+    }
+    ImGui::SameLine(0.0f, 4.0f);
+    ImGui::BeginDisabled(!asset.IsSet() || builtin::IsBuiltin(asset.guid));
+    if (ImGui::Button("o", ImVec2(buttonWidth, 0.0f)))
+    {
+        m_editor.SelectAsset(asset.guid);
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("Show the asset in the Inspector");
+    return changed;
+}
+
+void InspectorPanel::DrawAsset(const AssetGuid& guid)
+{
+    assets::AssetDatabase* database = m_editor.GetAssets();
+    const std::optional<assets::AssetInfo> info = database ? database->Find(guid) : std::nullopt;
+    if (!info)
+    {
+        ImGui::TextDisabled("The asset %s is not in the project.", guid.ToString().c_str());
+        return;
+    }
+    ImGui::TextUnformatted(info->name.c_str());
+    ImGui::TextDisabled("%s", std::string(assets::ToString(info->type)).c_str());
+    ImGui::SameLine();
+    ImGui::TextDisabled("  GUID %s", guid.ToString().c_str());
+    ImGui::SameLine();
+    if (ImGui::SmallButton("Copy"))
+    {
+        ImGui::SetClipboardText(guid.ToString().c_str());
+    }
+    if (!info->file)
+    {
+        ImGui::TextDisabled("Built into the engine.");
+        return;
+    }
+    const assets::AssetRecord& record = *info->file;
+    const bool isSubAsset = info->asset && !info->asset->name.empty();
+    ImGui::TextDisabled("Assets/%s", record.path.c_str());
+    if (isSubAsset)
+    {
+        ImGui::TextDisabled("Inside %s.", std::string(record.GetFileName()).c_str());
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Show the file"))
+        {
+            m_editor.SelectAsset(record.guid);
+        }
+    }
+    ImGui::Separator();
+
+    switch (record.status)
+    {
+    case assets::ImportStatus::Pending:
+        ImGui::TextColored(ImVec4(0.9f, 0.8f, 0.4f, 1.0f), "Importing...");
+        break;
+    case assets::ImportStatus::Imported:
+        ImGui::TextDisabled("Imported with %s importer v%u", record.importer.c_str(), record.importerVersion);
+        break;
+    case assets::ImportStatus::Failed:
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "Import failed: %s", record.error.c_str());
+        ImGui::PopTextWrapPos();
+        break;
+    }
+    if (!record.warnings.empty())
+    {
+        ImGui::PushTextWrapPos(0.0f);
+        for (const std::string& warning : record.warnings)
+        {
+            ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.3f, 1.0f), "Warning: %s", warning.c_str());
+        }
+        ImGui::PopTextWrapPos();
+    }
+
+    // Import settings of the file (shared by everything inside it).
+    if (m_settingsFor != record.guid || m_settingsVersion != record.version)
+    {
+        m_settingsFor = record.guid;
+        m_settingsVersion = record.version;
+        m_settings = database->GetSettings(record.guid);
+        m_settingsSaved = m_settings ? refl::WriteYaml(refl::SerializeObject(*m_settings.GetType(), m_settings.Get())) : std::string();
+    }
+    if (m_settings && ImGui::CollapsingHeader("Import Settings", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        FieldContext context;
+        if (ImGui::BeginTable("importSettings", 2, ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp))
+        {
+            ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 0.45f);
+            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.55f);
+            DrawFields(m_settings.GetType()->fields, m_settings.Get(), context, "import");
+            ImGui::EndTable();
+        }
+        const std::string current = refl::WriteYaml(refl::SerializeObject(*m_settings.GetType(), m_settings.Get()));
+        const bool dirty = current != m_settingsSaved;
+        ImGui::BeginDisabled(!dirty);
+        if (ImGui::Button("Apply"))
+        {
+            if (database->SetSettings(record.guid, m_settings))
+            {
+                m_settingsSaved = current;
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Revert"))
+        {
+            m_settingsVersion = ~u64(0); // read again next frame
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button("Reimport"))
+        {
+            database->Reimport(record.guid);
+        }
+        if (dirty)
+        {
+            ImGui::SameLine();
+            ImGui::TextDisabled("Apply saves the .meta file and imports again.");
+        }
+    }
+
+    // What the file contains.
+    if (!isSubAsset && record.assets.size() > 1 && ImGui::CollapsingHeader("Contents", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        for (const AssetBrowserItem& item : ListSubAssets(*database, record.guid))
+        {
+            ImGui::PushID(item.guid.ToString().c_str());
+            const std::string label = std::format("{}  ({})", item.name, assets::ToString(item.type));
+            if (ImGui::Selectable(label.c_str()))
+            {
+                m_editor.SelectAsset(item.guid);
+            }
+            if (ImGui::BeginDragDropSource())
+            {
+                ImGui::SetDragDropPayload(kAssetPayload, &item.guid, sizeof(AssetGuid));
+                ImGui::TextUnformatted(item.name.c_str());
+                ImGui::EndDragDropSource();
+            }
+            ImGui::PopID();
+        }
+    }
+    if (record.status != assets::ImportStatus::Pending &&
+        ImGui::CollapsingHeader("Preview", ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        DrawAssetPreview(guid, info->type);
+    }
+}
+
+void InspectorPanel::DrawAssetPreview(const AssetGuid& guid, assets::AssetType type)
+{
+    assets::AssetDatabase* database = m_editor.GetAssets();
+    const std::optional<std::vector<u8>> data = database->LoadArtifact(guid);
+    if (!data)
+    {
+        ImGui::TextDisabled("Nothing imported yet.");
+        return;
+    }
+    const auto showTexture = [this](const AssetGuid& textureGuid)
+    {
+        SceneRenderer* sceneRenderer = m_editor.m_services.sceneRenderer;
+        render::Renderer* renderer = m_editor.m_services.renderer;
+        if (!sceneRenderer || !renderer)
+        {
+            return;
+        }
+        const rhi::TextureHandle texture = sceneRenderer->FindTexture(AssetRef(textureGuid));
+        const rhi::TextureDesc* desc = texture ? renderer->GetDevice().GetTextureDesc(texture) : nullptr;
+        if (!desc)
+        {
+            return;
+        }
+        const f32 width = std::min(ImGui::GetContentRegionAvail().x, 512.0f * ImGui::GetStyle().FontScaleDpi);
+        const f32 height = width * static_cast<f32>(desc->height) / static_cast<f32>(std::max(desc->width, 1u));
+        ImGui::Image(ImTextureRef(ImGuiRenderer::ToTextureId(renderer->GetDevice().GetBindlessIndex(texture))),
+                     ImVec2(width, height));
+    };
+    switch (type)
+    {
+    case assets::AssetType::Texture:
+        if (const std::optional<assets::TextureData> texture = assets::DecodeTexture(*data))
+        {
+            usize bytes = texture->pixels.size();
+            ImGui::Text("%u x %u, %s, %u mip levels, %.1f KB", texture->width, texture->height,
+                        std::string(assets::GetPixelFormatInfo(texture->format).name).c_str(),
+                        static_cast<unsigned>(texture->mips.size()), static_cast<f64>(bytes) / 1024.0);
+        }
+        showTexture(guid);
+        break;
+    case assets::AssetType::Mesh:
+        if (const std::optional<assets::MeshData> mesh = assets::DecodeMesh(*data))
+        {
+            ImGui::Text("%u vertices, %u triangles", static_cast<unsigned>(mesh->vertices.size()),
+                        static_cast<unsigned>(mesh->indices.size() / 3));
+            const Vec3 size = mesh->boundsMax - mesh->boundsMin;
+            ImGui::Text("Size %.3f x %.3f x %.3f", size.x, size.y, size.z);
+        }
+        break;
+    case assets::AssetType::Material:
+        if (const std::optional<assets::MaterialData> material = assets::DecodeMaterial(*data))
+        {
+            const Vec4 c = material->baseColor;
+            ImGui::ColorButton("##color", ImVec4(c.x, c.y, c.z, c.w));
+            ImGui::SameLine();
+            ImGui::Text("Base colour (linear) %.2f %.2f %.2f %.2f", c.x, c.y, c.z, c.w);
+            ImGui::Text("Metallic %.2f, roughness %.2f", material->metallic, material->roughness);
+            if (material->baseColorTexture)
+            {
+                ImGui::Text("Texture: %s", m_editor.GetAssetName(material->baseColorTexture).c_str());
+                showTexture(material->baseColorTexture);
+            }
+        }
+        break;
+    case assets::AssetType::Model:
+        if (const std::optional<assets::ModelData> model = assets::DecodeModel(*data))
+        {
+            usize parts = 0;
+            for (const assets::ModelNode& node : model->nodes)
+            {
+                parts += node.parts.size();
+            }
+            ImGui::Text("%u nodes, %u mesh draws", static_cast<unsigned>(model->nodes.size()),
+                        static_cast<unsigned>(parts));
+            if (ImGui::Button("Place in Scene"))
+            {
+                m_editor.InstantiateAsset(guid, {}, m_editor.m_sceneView->GetCamera().GetPivot());
+            }
+            ImGui::SameLine();
+            ImGui::TextDisabled("or drag it into the Scene view");
+        }
+        break;
+    case assets::AssetType::Font:
+        if (const std::optional<assets::FontData> font = assets::DecodeFont(*data))
+        {
+            ImGui::Text("%u glyphs at %.0f px, %u kerning pairs", static_cast<unsigned>(font->glyphs.size()),
+                        font->pixelSize, static_cast<unsigned>(font->kerning.size()));
+            ImGui::TextDisabled("Signed distance field atlas (text drawing arrives with the UI in milestone 9):");
+            showTexture(font->atlas);
+        }
+        break;
+    case assets::AssetType::Audio:
+        if (const std::optional<assets::AudioData> audio = assets::DecodeAudio(*data))
+        {
+            ImGui::Text("%s, %u channel%s, %u Hz, %.2f s%s", audio->codec == assets::AudioCodec::Wav   ? "WAV"
+                        : audio->codec == assets::AudioCodec::Ogg ? "Ogg Vorbis"
+                        : audio->codec == assets::AudioCodec::Mp3 ? "MP3"
+                                                                  : "FLAC",
+                        audio->channels, audio->channels == 1 ? "" : "s", audio->sampleRate,
+                        audio->GetDurationSeconds(), audio->streaming ? ", streamed" : "");
+            ImGui::TextDisabled("Playback arrives with the audio system in milestone 7.");
+        }
+        break;
+    case assets::AssetType::Scene:
+        if (ImGui::Button("Open Scene"))
+        {
+            if (const std::optional<assets::AssetInfo> info = database->Find(guid); info && info->file)
+            {
+                m_editor.RequestOpenScene(database->GetAbsolutePath(info->file->path));
+            }
+        }
+        break;
+    case assets::AssetType::Unknown:
+        break;
     }
 }
 

@@ -83,6 +83,11 @@ TEST_SUITE("Assets")
         legacy.Set("asset", refl::DataNode::MakeScalar("builtin/Sphere"));
         CHECK(refl::Deserialize(loaded, legacy, context));
         CHECK(loaded.asset.guid == builtin::kSphere);
+        legacy.Set("asset", refl::DataNode::MakeScalar("sample/Checker"));
+        CHECK(refl::Deserialize(loaded, legacy, context));
+        CHECK(loaded.asset.guid == AssetGuid::FromLegacyId("sample/Checker"));
+        CHECK(loaded.asset.guid != AssetGuid::FromLegacyId("sample/Ring"));
+        CHECK_FALSE(builtin::IsBuiltin(loaded.asset.guid));
         CHECK(warnings.empty());
 
         legacy.Set("asset", refl::DataNode::MakeScalar("not a guid"));

@@ -20,6 +20,7 @@ public:
     void PollEvents(std::vector<Event>& out) override;
     void WaitForEvents(u32 timeoutMs) override;
     void ShowFileDialog(const FileDialogDesc& desc, FileDialogCallback callback) override;
+    bool OpenPath(const std::filesystem::path& path) override;
 
 private:
     bool m_initialized = false;
