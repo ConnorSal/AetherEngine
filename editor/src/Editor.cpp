@@ -973,9 +973,10 @@ Entity Editor::InstantiateAsset(const AssetGuid& guid, Entity parent, std::optio
         scene.GetTransform(root).position = *position;
     }
     const Entity created[] = {root};
-    m_document.Push(std::make_unique<CreateEntitiesCommand>(std::format("Create {}", scene.GetEntityName(root)),
-                                                            CaptureSubtrees(scene, created)));
+    m_document.Push(std::make_unique<CreateEntitiesCommand>(
+        std::format("Create {}", scene.GetEntityName(root)), CaptureSubtrees(scene, created)));
     m_document.GetSelection().Set(scene.GetId(root));
+    m_selectedAsset = {};
     return root;
 }
 
@@ -1004,7 +1005,8 @@ bool Editor::AssignAsset(Entity entity, const AssetGuid& guid)
     {
         return false;
     }
-    ComponentChange change{scene.GetId(entity), changedType, CaptureComponent(scene, entity, changedType), {}};
+    ComponentChange change{
+        scene.GetId(entity), changedType, CaptureComponent(scene, entity, changedType), {}};
     if (changedType == meshRendererType)
     {
         MeshRenderer& renderer = *scene.TryGet<MeshRenderer>(entity);
@@ -1024,8 +1026,8 @@ bool Editor::AssignAsset(Entity entity, const AssetGuid& guid)
     change.after = CaptureComponent(scene, entity, changedType);
     std::vector<ComponentChange> changes;
     changes.push_back(std::move(change));
-    m_document.Push(std::make_unique<EditComponentsCommand>(
-        std::format("Assign {}", GetAssetName(guid)), std::move(changes)));
+    m_document.Push(std::make_unique<EditComponentsCommand>(std::format("Assign {}", GetAssetName(guid)),
+                                                            std::move(changes)));
     return true;
 }
 

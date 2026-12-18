@@ -835,8 +835,8 @@ TextureHandle D3D12Device::CreateTexture(const TextureDesc& desc,
     const bool isDepth = HasFlag(desc.usage, TextureUsage::DepthStencil);
     const bool isShaderResource = HasFlag(desc.usage, TextureUsage::ShaderResource);
     const FormatInfo& formatInfo = GetFormatInfo(desc.format);
-    if (formatInfo.isCompressed && (desc.usage != TextureUsage::ShaderResource || desc.width % 4 != 0 ||
-                                    desc.height % 4 != 0))
+    if (formatInfo.isCompressed &&
+        (desc.usage != TextureUsage::ShaderResource || desc.width % 4 != 0 || desc.height % 4 != 0))
     {
         AE_LOG_ERROR(kLogCategory,
                      "CreateTexture '{}': block-compressed textures must be sampled only and a multiple of "
@@ -909,9 +909,9 @@ TextureHandle D3D12Device::CreateTexture(const TextureDesc& desc,
     texture.desc = desc;
     texture.desc.debugName = {};
     texture.state = !initialData.empty() ? ResourceState::CopyDest
-                    : isDepth        ? ResourceState::DepthWrite
-                    : isRenderTarget ? ResourceState::RenderTarget
-                                     : ResourceState::Common;
+                    : isDepth            ? ResourceState::DepthWrite
+                    : isRenderTarget     ? ResourceState::RenderTarget
+                                         : ResourceState::Common;
 
     const D3D12_HEAP_PROPERTIES heap = HeapProperties(D3D12_HEAP_TYPE_DEFAULT);
     if (!CheckHr(m_device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &resourceDesc,

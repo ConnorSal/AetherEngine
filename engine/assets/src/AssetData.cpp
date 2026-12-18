@@ -1,6 +1,6 @@
-#include "Binary.h"
-
 #include <aether/assets/AssetData.h>
+
+#include "Binary.h"
 
 #include <algorithm>
 #include <array>
@@ -175,8 +175,9 @@ void MeshData::ComputeBounds()
 
 const FontGlyph* FontData::FindGlyph(u32 codepoint) const
 {
-    const auto it = std::lower_bound(glyphs.begin(), glyphs.end(), codepoint,
-                                     [](const FontGlyph& glyph, u32 value) { return glyph.codepoint < value; });
+    const auto it =
+        std::lower_bound(glyphs.begin(), glyphs.end(), codepoint,
+                         [](const FontGlyph& glyph, u32 value) { return glyph.codepoint < value; });
     return it != glyphs.end() && it->codepoint == codepoint ? &*it : nullptr;
 }
 

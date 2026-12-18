@@ -67,7 +67,8 @@ public:
     JobHandle Schedule(std::function<void()> job, std::span<const JobHandle> dependencies = {});
     JobHandle Schedule(std::function<void()> job, std::initializer_list<JobHandle> dependencies)
     {
-        return Schedule(std::move(job), std::span<const JobHandle>(dependencies.begin(), dependencies.size()));
+        return Schedule(std::move(job),
+                        std::span<const JobHandle>(dependencies.begin(), dependencies.size()));
     }
 
     // Blocks until `job` is done, running other queued jobs meanwhile.

@@ -906,7 +906,8 @@ bool InspectorPanel::DrawAssetField(const char* id, const refl::FieldInfo* field
                 continue;
             }
             ImGui::PushID(choice.guid.ToString().c_str());
-            if (ImGui::Selectable(choice.name.c_str(), choice.guid == asset.guid) && choice.guid != asset.guid)
+            if (ImGui::Selectable(choice.name.c_str(), choice.guid == asset.guid) &&
+                choice.guid != asset.guid)
             {
                 asset = AssetRef(choice.guid);
                 changed = true;
@@ -918,7 +919,8 @@ bool InspectorPanel::DrawAssetField(const char* id, const refl::FieldInfo* field
     // Drop an asset from the Assets panel onto the field.
     if (ImGui::BeginDragDropTarget())
     {
-        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kAssetPayload, ImGuiDragDropFlags_AcceptBeforeDelivery))
+        if (const ImGuiPayload* payload =
+                ImGui::AcceptDragDropPayload(kAssetPayload, ImGuiDragDropFlags_AcceptBeforeDelivery))
         {
             AssetGuid guid;
             std::memcpy(&guid, payload->Data, sizeof(AssetGuid));
@@ -932,7 +934,8 @@ bool InspectorPanel::DrawAssetField(const char* id, const refl::FieldInfo* field
     }
     if (asset.IsSet())
     {
-        ImGui::SetItemTooltip("%s\nGUID %s", m_editor.GetAssetName(asset.guid).c_str(), asset.guid.ToString().c_str());
+        ImGui::SetItemTooltip("%s\nGUID %s", m_editor.GetAssetName(asset.guid).c_str(),
+                              asset.guid.ToString().c_str());
     }
     ImGui::SameLine(0.0f, 4.0f);
     ImGui::BeginDisabled(!asset.IsSet() || builtin::IsBuiltin(asset.guid));
@@ -1012,19 +1015,23 @@ void InspectorPanel::DrawAsset(const AssetGuid& guid)
         m_settingsFor = record.guid;
         m_settingsVersion = record.version;
         m_settings = database->GetSettings(record.guid);
-        m_settingsSaved = m_settings ? refl::WriteYaml(refl::SerializeObject(*m_settings.GetType(), m_settings.Get())) : std::string();
+        m_settingsSaved =
+            m_settings ? refl::WriteYaml(refl::SerializeObject(*m_settings.GetType(), m_settings.Get()))
+                       : std::string();
     }
     if (m_settings && ImGui::CollapsingHeader("Import Settings", ImGuiTreeNodeFlags_DefaultOpen))
     {
         FieldContext context;
-        if (ImGui::BeginTable("importSettings", 2, ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp))
+        if (ImGui::BeginTable("importSettings", 2,
+                              ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp))
         {
             ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 0.45f);
             ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.55f);
             DrawFields(m_settings.GetType()->fields, m_settings.Get(), context, "import");
             ImGui::EndTable();
         }
-        const std::string current = refl::WriteYaml(refl::SerializeObject(*m_settings.GetType(), m_settings.Get()));
+        const std::string current =
+            refl::WriteYaml(refl::SerializeObject(*m_settings.GetType(), m_settings.Get()));
         const bool dirty = current != m_settingsSaved;
         ImGui::BeginDisabled(!dirty);
         if (ImGui::Button("Apply"))
@@ -1053,7 +1060,8 @@ void InspectorPanel::DrawAsset(const AssetGuid& guid)
     }
 
     // What the file contains.
-    if (!isSubAsset && record.assets.size() > 1 && ImGui::CollapsingHeader("Contents", ImGuiTreeNodeFlags_DefaultOpen))
+    if (!isSubAsset && record.assets.size() > 1 &&
+        ImGui::CollapsingHeader("Contents", ImGuiTreeNodeFlags_DefaultOpen))
     {
         for (const AssetBrowserItem& item : ListSubAssets(*database, record.guid))
         {
@@ -1103,9 +1111,11 @@ void InspectorPanel::DrawAssetPreview(const AssetGuid& guid, assets::AssetType t
             return;
         }
         const f32 width = std::min(ImGui::GetContentRegionAvail().x, 512.0f * ImGui::GetStyle().FontScaleDpi);
-        const f32 height = width * static_cast<f32>(desc->height) / static_cast<f32>(std::max(desc->width, 1u));
-        ImGui::Image(ImTextureRef(ImGuiRenderer::ToTextureId(renderer->GetDevice().GetBindlessIndex(texture))),
-                     ImVec2(width, height));
+        const f32 height =
+            width * static_cast<f32>(desc->height) / static_cast<f32>(std::max(desc->width, 1u));
+        ImGui::Image(
+            ImTextureRef(ImGuiRenderer::ToTextureId(renderer->GetDevice().GetBindlessIndex(texture))),
+            ImVec2(width, height));
     };
     switch (type)
     {
@@ -1166,14 +1176,16 @@ void InspectorPanel::DrawAssetPreview(const AssetGuid& guid, assets::AssetType t
         {
             ImGui::Text("%u glyphs at %.0f px, %u kerning pairs", static_cast<unsigned>(font->glyphs.size()),
                         font->pixelSize, static_cast<unsigned>(font->kerning.size()));
-            ImGui::TextDisabled("Signed distance field atlas (text drawing arrives with the UI in milestone 9):");
+            ImGui::TextDisabled(
+                "Signed distance field atlas (text drawing arrives with the UI in milestone 9):");
             showTexture(font->atlas);
         }
         break;
     case assets::AssetType::Audio:
         if (const std::optional<assets::AudioData> audio = assets::DecodeAudio(*data))
         {
-            ImGui::Text("%s, %u channel%s, %u Hz, %.2f s%s", audio->codec == assets::AudioCodec::Wav   ? "WAV"
+            ImGui::Text("%s, %u channel%s, %u Hz, %.2f s%s",
+                        audio->codec == assets::AudioCodec::Wav   ? "WAV"
                         : audio->codec == assets::AudioCodec::Ogg ? "Ogg Vorbis"
                         : audio->codec == assets::AudioCodec::Mp3 ? "MP3"
                                                                   : "FLAC",

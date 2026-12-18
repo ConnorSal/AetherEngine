@@ -38,15 +38,15 @@ struct EditorServices
     render::Renderer* renderer = nullptr;
     SceneRenderer* sceneRenderer = nullptr;
     std::shared_ptr<RingBufferLogSink> log;
-    fs::Path defaultSceneFolder;     // where Open and Save As dialogs start without a project
-    ScriptEngine* scripts = nullptr; // C# scripts (null when scripting is not built or did not start)
+    fs::Path defaultSceneFolder;             // where Open and Save As dialogs start without a project
+    ScriptEngine* scripts = nullptr;         // C# scripts (null when scripting is not built or did not start)
     assets::AssetDatabase* assets = nullptr; // the open project's assets (null: no project)
     // Switches to the project in a folder (creating it when empty). Set by the application.
     std::function<bool(const fs::Path& projectRoot)> openProject;
 };
 
-// The editor's user interface: docked Hierarchy, Inspector, Scene view, Assets and Console panels, the main menu,
-// shortcuts, and the open scene. Drawn with Dear ImGui each frame between ImGui::NewFrame() and
+// The editor's user interface: docked Hierarchy, Inspector, Scene view, Assets and Console panels, the main
+// menu, shortcuts, and the open scene. Drawn with Dear ImGui each frame between ImGui::NewFrame() and
 // ImGui::Render().
 class Editor
 {

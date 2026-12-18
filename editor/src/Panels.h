@@ -123,7 +123,7 @@ private:
     u64 m_settingsVersion = ~u64(0);
     assets::ReflectedObject m_settings;
     std::string m_settingsSaved; // the settings as last read, to tell when they were changed
-    std::string m_assetSearch;  // in asset field pickers
+    std::string m_assetSearch;   // in asset field pickers
 };
 
 // The 3D view: the editor camera, picking, gizmos, grid and icons.

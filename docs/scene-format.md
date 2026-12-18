@@ -25,7 +25,7 @@ objects:
         rotation: [0, 0, 0, 1]
         scale: [1, 1, 1]
       MeshRenderer:
-        mesh: builtin/Cube
+        mesh: 00000000000000000000000000000101
         baseColor: [0.9, 0.35, 0.1, 1]
         metallic: 0
         roughness: 0.5
@@ -61,8 +61,10 @@ Each object has:
   name order. Each component lists every saved field in the order its type declares them.
 
 Values: numbers in their shortest exact form (`0.1`, `1`, `1e-07`), vectors and quaternions as
-`[x, y, z]` / `[x, y, z, w]`, enums by name (`Perspective`), asset references as their ID
-(`builtin/Cube`, `null` for none), text plain or in double quotes when needed.
+`[x, y, z]` / `[x, y, z, w]`, enums by name (`Perspective`), asset references as their GUID
+(32 hex digits from the asset's `.meta` file; the built-in Cube, Sphere and Plane meshes are
+`...0101`, `...0102` and `...0103`; `null` for none). Files from before milestone 6 named assets with text IDs
+such as `builtin/Cube`; those still load, text plain or in double quotes when needed.
 
 ## Why it merges well
 

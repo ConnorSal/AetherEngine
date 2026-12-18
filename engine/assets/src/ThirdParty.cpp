@@ -31,23 +31,24 @@
 #include <miniaudio.h>
 
 #undef STB_VORBIS_HEADER_ONLY
-#include <stb_vorbis.c>
-
 #include "MiniaudioDecoder.h"
+#include <stb_vorbis.c>
 
 #include <format>
 
 namespace aether::assets::detail
 {
 
-bool ProbeAudio(std::span<const u8> encoded, u32& channels, u32& sampleRate, u64& frameCount, std::string& error)
+bool ProbeAudio(std::span<const u8> encoded, u32& channels, u32& sampleRate, u64& frameCount,
+                std::string& error)
 {
     ma_decoder_config config = ma_decoder_config_init(ma_format_f32, 0, 0);
     ma_decoder decoder;
     const ma_result result = ma_decoder_init_memory(encoded.data(), encoded.size(), &config, &decoder);
     if (result != MA_SUCCESS)
     {
-        error = std::format("not a readable WAV, OGG Vorbis, MP3 or FLAC file ({})", ma_result_description(result));
+        error = std::format("not a readable WAV, OGG Vorbis, MP3 or FLAC file ({})",
+                            ma_result_description(result));
         return false;
     }
     ma_uint64 length = 0;

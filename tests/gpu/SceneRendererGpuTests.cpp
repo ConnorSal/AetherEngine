@@ -1,12 +1,11 @@
 // A scene saved as text, loaded back and drawn through the SceneRenderer on WARP.
-#include "../assets/AssetTestUtils.h"
-
 #include <aether/assets/ImportSettings.h>
 #include <aether/editor/AssetTools.h>
 #include <aether/math/Math.h>
 #include <aether/scene/SceneSerializer.h>
 #include <aether/scenerender/SceneRenderer.h>
 
+#include "../assets/AssetTestUtils.h"
 #include <doctest/doctest.h>
 
 #include <ostream>

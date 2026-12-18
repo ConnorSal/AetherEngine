@@ -1,5 +1,4 @@
 #include "Importers.h"
-
 #include <stb_rect_pack.h>
 #include <stb_truetype.h>
 
@@ -147,14 +146,16 @@ public:
             Bitmap bitmap;
             bitmap.codepoint = codepoint;
             bitmap.glyph = glyph;
-            bitmap.pixels = stbtt_GetGlyphSDF(&font, scale, glyph, padding, kOnEdge, distanceScale, &bitmap.width,
-                                              &bitmap.height, &bitmap.xOffset, &bitmap.yOffset);
+            bitmap.pixels =
+                stbtt_GetGlyphSDF(&font, scale, glyph, padding, kOnEdge, distanceScale, &bitmap.width,
+                                  &bitmap.height, &bitmap.xOffset, &bitmap.yOffset);
             bitmaps.push_back(bitmap);
         }
         if (!missing.empty())
         {
-            context.Warn(std::format("the font has no glyph for {} of the requested characters (first: U+{:04X})",
-                                     missing.size(), missing.front()));
+            context.Warn(
+                std::format("the font has no glyph for {} of the requested characters (first: U+{:04X})",
+                            missing.size(), missing.front()));
         }
 
         // Pack into the smallest power-of-two atlas that fits.
@@ -174,8 +175,8 @@ public:
         {
             nodes.assign(atlasWidth, {});
             stbrp_context packer{};
-            stbrp_init_target(&packer, static_cast<int>(atlasWidth), static_cast<int>(atlasHeight), nodes.data(),
-                              static_cast<int>(nodes.size()));
+            stbrp_init_target(&packer, static_cast<int>(atlasWidth), static_cast<int>(atlasHeight),
+                              nodes.data(), static_cast<int>(nodes.size()));
             packed = stbrp_pack_rects(&packer, rects.data(), static_cast<int>(rects.size())) != 0;
             if (!packed)
             {
@@ -192,9 +193,10 @@ public:
             {
                 stbtt_FreeSDF(bitmap.pixels, nullptr);
             }
-            context.Fail(std::format("the glyphs do not fit a {0}x{0} atlas: lower the pixel size or raise the "
-                                     "maximum atlas size",
-                                     maxSize));
+            context.Fail(
+                std::format("the glyphs do not fit a {0}x{0} atlas: lower the pixel size or raise the "
+                            "maximum atlas size",
+                            maxSize));
             return false;
         }
 
@@ -221,8 +223,9 @@ public:
                                 pixels.data() + static_cast<usize>(rect.y + y) * atlasWidth + rect.x);
                 }
                 // stb_truetype's offsets have +Y down from the baseline; the engine's quads have +Y up.
-                glyph.plane = {static_cast<f32>(bitmap.xOffset), static_cast<f32>(-(bitmap.yOffset + bitmap.height)),
-                               static_cast<f32>(bitmap.xOffset + bitmap.width), static_cast<f32>(-bitmap.yOffset)};
+                glyph.plane = {
+                    static_cast<f32>(bitmap.xOffset), static_cast<f32>(-(bitmap.yOffset + bitmap.height)),
+                    static_cast<f32>(bitmap.xOffset + bitmap.width), static_cast<f32>(-bitmap.yOffset)};
                 glyph.uv = {static_cast<f32>(rect.x) / atlasWidth, static_cast<f32>(rect.y) / atlasHeight,
                             static_cast<f32>(rect.x + bitmap.width) / atlasWidth,
                             static_cast<f32>(rect.y + bitmap.height) / atlasHeight};

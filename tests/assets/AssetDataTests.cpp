@@ -117,7 +117,8 @@ TEST_SUITE("Assets")
         CHECK_FALSE(DecodeMesh(encodedTexture).has_value());
 
         MeshData mesh;
-        mesh.vertices = {{{0, 0, 0}, {0, 1, 0}, {0, 0}}, {{1, 0, 0}, {0, 1, 0}, {1, 0}}, {{0, 0, 1}, {0, 1, 0}, {0, 1}}};
+        mesh.vertices = {
+            {{0, 0, 0}, {0, 1, 0}, {0, 0}}, {{1, 0, 0}, {0, 1, 0}, {1, 0}}, {{0, 0, 1}, {0, 1, 0}, {0, 1}}};
         mesh.indices = {0, 2, 1};
         mesh.ComputeBounds();
         CHECK(mesh.boundsMax == Vec3{1, 0, 1});

@@ -23,7 +23,8 @@ bool LessByName(std::string_view a, std::string_view b)
 
 bool IsInside(std::string_view path, std::string_view folder)
 {
-    return folder.empty() || (path.size() > folder.size() && path.starts_with(folder) && path[folder.size()] == '/');
+    return folder.empty() ||
+           (path.size() > folder.size() && path.starts_with(folder) && path[folder.size()] == '/');
 }
 
 AssetBrowserItem FileItem(const assets::AssetRecord& record)
@@ -142,7 +143,8 @@ std::vector<AssetBrowserItem> ListAssets(const assets::AssetDatabase& database, 
     { return LessByName(a.name, b.name); };
     std::stable_sort(folders.begin(), folders.end(), byName);
     std::stable_sort(files.begin(), files.end(), byName);
-    folders.insert(folders.end(), std::make_move_iterator(files.begin()), std::make_move_iterator(files.end()));
+    folders.insert(folders.end(), std::make_move_iterator(files.begin()),
+                   std::make_move_iterator(files.end()));
     return folders;
 }
 
@@ -240,7 +242,8 @@ Entity InstantiateModel(Scene& scene, const assets::ModelData& model, std::strin
         {
             for (usize p = 0; p < node.parts.size(); ++p)
             {
-                const Entity child = scene.CreateEntity(std::format("{} ({})", scene.GetEntityName(entity), p + 1), entity);
+                const Entity child =
+                    scene.CreateEntity(std::format("{} ({})", scene.GetEntityName(entity), p + 1), entity);
                 addRenderer(child, node.parts[p]);
             }
         }

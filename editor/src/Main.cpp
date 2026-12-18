@@ -1,9 +1,11 @@
 // AetherEditor: the scene editor.
 //
-//   AetherEditor.exe [--project <folder>] [--scene <file>] [--reset-layout] [--warp] [--d3d-debug] [--no-vsync]
+//   AetherEditor.exe [--project <folder>] [--scene <file>] [--reset-layout] [--warp] [--d3d-debug]
+//   [--no-vsync]
 //                    [--max-frames N]
 //
-//   --project <dir>  open this project (a folder with Assets/); otherwise the last one, else the sample project
+//   --project <dir>  open this project (a folder with Assets/); otherwise the last one, else the sample
+//   project
 //   --scene <file>   open this scene at startup (otherwise the project's first scene, or a new scene)
 //   --reset-layout   start with the default panel layout (Window > Reset Layout does the same while running)
 #include <aether/platform/FileSystem.h>

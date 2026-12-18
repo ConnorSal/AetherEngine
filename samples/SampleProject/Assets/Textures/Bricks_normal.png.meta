@@ -1,0 +1,11 @@
+# AetherEngine asset settings. Keep this file next to its asset, and in version control:
+# the GUID is how scenes refer to the asset.
+guid: 5be6736e7e6d7bd57af8a14a39b7c3a1
+importer: Texture
+settings:
+  type: NormalMap
+  compression: Compressed
+  quality: Fast
+  generateMips: true
+  maxSize: 4096
+  flipVertically: false

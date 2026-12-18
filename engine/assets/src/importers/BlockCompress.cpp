@@ -1,6 +1,6 @@
-#include "Importers.h"
-
 #include <aether/jobs/JobSystem.h>
+
+#include "Importers.h"
 
 #include <atomic>
 #include <cstring>
@@ -97,7 +97,8 @@ bool CompressBlocks(PixelFormat format, u32 width, u32 height, const void* pixel
         strip.pixels = const_cast<u8*>(static_cast<const u8*>(pixels) + sourceRowPitch * y);
 
         DirectX::ScratchImage compressed;
-        const HRESULT hr = DirectX::Compress(strip, target, flags, DirectX::TEX_THRESHOLD_DEFAULT, compressed);
+        const HRESULT hr =
+            DirectX::Compress(strip, target, flags, DirectX::TEX_THRESHOLD_DEFAULT, compressed);
         if (FAILED(hr))
         {
             failure = static_cast<i32>(hr);
@@ -139,8 +140,8 @@ bool HasBlockCompressor()
     return false;
 }
 
-bool CompressBlocks(PixelFormat, u32, u32, const void*, CompressionQuality, jobs::JobSystem*, std::vector<u8>&,
-                    std::string& error)
+bool CompressBlocks(PixelFormat, u32, u32, const void*, CompressionQuality, jobs::JobSystem*,
+                    std::vector<u8>&, std::string& error)
 {
     error = "this build has no block compressor (DirectXTex)";
     return false;

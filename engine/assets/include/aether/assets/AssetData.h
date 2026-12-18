@@ -61,7 +61,7 @@ struct PixelFormatInfo
 };
 
 const PixelFormatInfo& GetPixelFormatInfo(PixelFormat format);
-u32 GetRowPitch(PixelFormat format, u32 width); // tightly packed bytes per row (of blocks)
+u32 GetRowPitch(PixelFormat format, u32 width);  // tightly packed bytes per row (of blocks)
 u32 GetRowCount(PixelFormat format, u32 height); // rows (of blocks)
 
 struct TextureMip
@@ -192,7 +192,7 @@ struct FontData
     f32 ascent = 0.0f;
     f32 descent = 0.0f; // negative: below the baseline
     f32 lineGap = 0.0f;
-    AssetGuid atlas; // an R8 texture asset: 0.5 is on the outline, higher inside
+    AssetGuid atlas;               // an R8 texture asset: 0.5 is on the outline, higher inside
     std::vector<FontGlyph> glyphs; // sorted by codepoint
     std::vector<FontKerning> kerning;
 

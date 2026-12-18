@@ -138,7 +138,8 @@ public:
     TextureHandle CreateTexture(const TextureDesc& desc, const void* initialData = nullptr, u32 rowPitch = 0)
     {
         const TextureSubresourceData mip0{initialData, rowPitch};
-        return CreateTexture(desc, initialData ? std::span(&mip0, 1) : std::span<const TextureSubresourceData>());
+        return CreateTexture(desc,
+                             initialData ? std::span(&mip0, 1) : std::span<const TextureSubresourceData>());
     }
     virtual PipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc& desc) = 0;
 

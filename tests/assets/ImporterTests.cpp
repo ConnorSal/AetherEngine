@@ -1,8 +1,7 @@
-#include "AssetTestUtils.h"
-
 #include <aether/assets/Importer.h>
 #include <aether/jobs/JobSystem.h>
 
+#include "AssetTestUtils.h"
 #include <doctest/doctest.h>
 
 #include <ostream>
@@ -77,7 +76,8 @@ ImportRun Import(const fs::Path& path, Adjust adjust = nullptr)
     run.dependencies = importer->GetDependencies(*source, path);
     const auto resolve = [](std::string_view relative) -> AssetGuid
     { return relative == "checker.png" ? kCheckerGuid : AssetGuid{}; };
-    ImportContext context(kFileGuid, name, path, *source, settings.Get(), resolve, &jobs::JobSystem::Default());
+    ImportContext context(kFileGuid, name, path, *source, settings.Get(), resolve,
+                          &jobs::JobSystem::Default());
     run.ok = importer->Import(context) && context.GetError().empty();
     run.error = context.GetError();
     run.warnings = context.GetWarnings();
@@ -102,8 +102,8 @@ TEST_SUITE("Assets")
 {
     TEST_CASE("Every source format has an importer")
     {
-        for (const std::string_view extension : {"png", "jpg", "tga", "hdr", "gltf", "glb", "fbx", "ttf", "otf",
-                                                 "wav", "ogg", "mp3", "scene"})
+        for (const std::string_view extension :
+             {"png", "jpg", "tga", "hdr", "gltf", "glb", "fbx", "ttf", "otf", "wav", "ogg", "mp3", "scene"})
         {
             CAPTURE(extension);
             CHECK(Importers().FindByExtension(extension) != nullptr);
@@ -114,9 +114,9 @@ TEST_SUITE("Assets")
 
     TEST_CASE("Textures: mip chains and the format for each texture type")
     {
-        const ImportRun uncompressed = Import(tests::TestAssetPath("checker.png"),
-                                              [](ReflectedObject& settings)
-                                              { settings.As<TextureImportSettings>()->compression = TextureCompression::Uncompressed; });
+        const ImportRun uncompressed =
+            Import(tests::TestAssetPath("checker.png"), [](ReflectedObject& settings)
+                   { settings.As<TextureImportSettings>()->compression = TextureCompression::Uncompressed; });
         TextureData texture = MainTexture(uncompressed);
         CHECK(texture.format == PixelFormat::RGBA8_SRGB);
         REQUIRE(texture.mips.size() == 4); // 8, 4, 2, 1
@@ -139,8 +139,7 @@ TEST_SUITE("Assets")
         CHECK(compressed.warnings.size() == 1);
 #endif
 
-        const ImportRun noMips = Import(tests::TestAssetPath("checker.png"),
-                                        [](ReflectedObject& settings)
+        const ImportRun noMips = Import(tests::TestAssetPath("checker.png"), [](ReflectedObject& settings)
                                         { settings.As<TextureImportSettings>()->generateMips = false; });
         CHECK(MainTexture(noMips).mips.size() == 1);
 
@@ -167,8 +166,7 @@ TEST_SUITE("Assets")
         CHECK(MainTexture(single).format == PixelFormat::R8);
         CHECK(MainTexture(single).mips[0].size == 64);
 
-        const ImportRun capped = Import(tests::TestAssetPath("checker.png"),
-                                        [](ReflectedObject& settings)
+        const ImportRun capped = Import(tests::TestAssetPath("checker.png"), [](ReflectedObject& settings)
                                         { settings.As<TextureImportSettings>()->maxSize = 4; });
         CHECK(MainTexture(capped).width == 4);
     }
@@ -340,7 +338,8 @@ TEST_SUITE("Assets")
     TEST_CASE("Fonts become a signed distance field atlas and glyph metrics")
     {
         const fs::Path font = fs::Path(AETHER_SAMPLE_PROJECT_DIR) / "Assets" / "Fonts" / "Roboto-Medium.ttf";
-        const ImportRun run = Import(font, [](ReflectedObject& settings)
+        const ImportRun run = Import(font,
+                                     [](ReflectedObject& settings)
                                      {
                                          auto* fontSettings = settings.As<FontImportSettings>();
                                          fontSettings->characters = FontCharacters::Custom;

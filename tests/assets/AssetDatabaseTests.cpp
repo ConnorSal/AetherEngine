@@ -1,8 +1,9 @@
-#include "AssetTestUtils.h"
-
 #include <aether/assets/AssetDatabase.h>
 #include <aether/jobs/JobSystem.h>
+#include <aether/scene/Components.h>
+#include <aether/scene/SceneSerializer.h>
 
+#include "AssetTestUtils.h"
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -35,7 +36,10 @@ struct ChangeLog
         database.AddChangeListener([this](std::span<const AssetGuid> guids)
                                    { changed.insert(changed.end(), guids.begin(), guids.end()); });
     }
-    bool Has(const AssetGuid& guid) const { return std::find(changed.begin(), changed.end(), guid) != changed.end(); }
+    bool Has(const AssetGuid& guid) const
+    {
+        return std::find(changed.begin(), changed.end(), guid) != changed.end();
+    }
     std::vector<AssetGuid> changed;
 };
 
@@ -147,7 +151,8 @@ TEST_SUITE("Assets")
         const u64 version = database.GetArtifactVersion(guid);
         const std::vector<u8> original = *fs::ReadBinary(project.Assets() / "checker.png");
 
-        TempProject::Touch(project.Assets() / "checker.png", *fs::ReadBinary(tests::TestAssetPath("wall_normal.png")));
+        TempProject::Touch(project.Assets() / "checker.png",
+                           *fs::ReadBinary(tests::TestAssetPath("wall_normal.png")));
         database.Refresh();
         REQUIRE(database.WaitForImports());
         CHECK(log.Has(guid));
@@ -192,7 +197,8 @@ TEST_SUITE("Assets")
         // Moved together with its .meta into a new folder.
         std::filesystem::create_directories(project.Assets() / "Sounds");
         std::filesystem::rename(project.Assets() / "beep.wav", project.Assets() / "Sounds" / "beep.wav");
-        std::filesystem::rename(project.Assets() / "beep.wav.meta", project.Assets() / "Sounds" / "beep.wav.meta");
+        std::filesystem::rename(project.Assets() / "beep.wav.meta",
+                                project.Assets() / "Sounds" / "beep.wav.meta");
         database.Refresh();
         REQUIRE(database.WaitForImports());
         REQUIRE(database.FindByPath("Sounds/beep.wav") != nullptr);
@@ -311,7 +317,8 @@ TEST_SUITE("Assets")
         CHECK(database.LoadArtifact(guid).has_value()); // the last good import stays usable
 
         // Fixed: imported again.
-        TempProject::Touch(project.Assets() / "checker.png", *fs::ReadBinary(tests::TestAssetPath("checker.png")));
+        TempProject::Touch(project.Assets() / "checker.png",
+                           *fs::ReadBinary(tests::TestAssetPath("checker.png")));
         database.Refresh();
         REQUIRE(database.WaitForImports());
         CHECK(database.FindRecord(guid)->status == ImportStatus::Imported);
@@ -358,7 +365,8 @@ TEST_SUITE("Assets")
         // A copy, so the test never writes into the repository.
         TempProject project;
         std::filesystem::copy(fs::Path(AETHER_SAMPLE_PROJECT_DIR) / "Assets", project.Assets(),
-                              std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing);
+                              std::filesystem::copy_options::recursive |
+                                  std::filesystem::copy_options::overwrite_existing);
         AssetDatabase database;
         REQUIRE(database.Open(project.root, tests::TestDatabaseDesc()));
         REQUIRE(database.WaitForImports());
@@ -373,5 +381,28 @@ TEST_SUITE("Assets")
                 MESSAGE(record->path << ": " << warning);
             }
         }
+
+        // The demo scene refers to the assets by the GUIDs in the committed .meta files.
+        RegisterSceneTypes();
+        Scene scene;
+        const SceneLoadResult loaded = LoadSceneFromFile(scene, project.Assets() / "Scenes" / "Demo.scene");
+        REQUIRE_MESSAGE(loaded.success, loaded.error);
+        u32 meshes = 0;
+        scene.Each<MeshRenderer>(
+            [&](Entity, MeshRenderer& renderer)
+            {
+                ++meshes;
+                CHECK((builtin::IsBuiltin(renderer.mesh.guid) ||
+                       database.GetAssetType(renderer.mesh.guid) == AssetType::Mesh));
+                if (renderer.material.IsSet())
+                {
+                    CHECK(database.GetAssetType(renderer.material.guid) == AssetType::Material);
+                }
+                if (renderer.baseColorTexture.IsSet())
+                {
+                    CHECK(database.GetAssetType(renderer.baseColorTexture.guid) == AssetType::Texture);
+                }
+            });
+        CHECK(meshes >= 8);
     }
 }

@@ -54,7 +54,7 @@ struct MeshRenderer
     AE_REFLECT_TYPE(MeshRenderer);
 
     AssetRef mesh;
-    AssetRef material; // none: the inline values below
+    AssetRef material;                         // none: the inline values below
     Vec4 baseColor = {1.0f, 1.0f, 1.0f, 1.0f}; // linear
     f32 metallic = 0.0f;
     f32 roughness = 0.5f;

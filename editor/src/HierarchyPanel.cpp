@@ -1,9 +1,8 @@
 #include "Panels.h"
-
-#include <cstring>
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <cstring>
 
 namespace aether::editor
 {

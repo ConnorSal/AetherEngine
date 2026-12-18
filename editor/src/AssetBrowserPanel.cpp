@@ -1,7 +1,7 @@
+#include <aether/core/Log.h>
+
 #include "ImGuiRenderer.h"
 #include "Panels.h"
-
-#include <aether/core/Log.h>
 
 #include <algorithm>
 #include <cstring>
@@ -142,7 +142,8 @@ void AssetBrowserPanel::Draw()
     }
 
     const f32 treeWidth = 200.0f * ImGui::GetStyle().FontScaleDpi;
-    if (ImGui::BeginChild("folders", ImVec2(treeWidth, 0.0f), ImGuiChildFlags_ResizeX | ImGuiChildFlags_Borders))
+    if (ImGui::BeginChild("folders", ImVec2(treeWidth, 0.0f),
+                          ImGuiChildFlags_ResizeX | ImGuiChildFlags_Borders))
     {
         DrawFolderTree(*database);
     }
@@ -198,7 +199,8 @@ void AssetBrowserPanel::DrawFolderNode(assets::AssetDatabase& database, const st
         ImGui::SetNextItemOpen(true, ImGuiCond_Appearing);
     }
     ImGui::PushID(path.c_str());
-    const bool open = ImGui::TreeNodeEx("##folder", flags, "%.*s", static_cast<int>(name.size()), name.data());
+    const bool open =
+        ImGui::TreeNodeEx("##folder", flags, "%.*s", static_cast<int>(name.size()), name.data());
     if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
     {
         m_folder = path;
@@ -252,7 +254,8 @@ void AssetBrowserPanel::DrawToolbar(assets::AssetDatabase& database)
     const f32 right = ImGui::GetContentRegionAvail().x;
     const f32 searchWidth = std::min(220.0f * scale, right * 0.4f);
     const f32 sliderWidth = 90.0f * scale;
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetCursorPosX() + right - searchWidth - sliderWidth -
+    ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetCursorPosX() + right - searchWidth -
+                                                         sliderWidth -
                                                          ImGui::GetStyle().ItemSpacing.x * 2.0f));
     ImGui::SetNextItemWidth(searchWidth);
     char buffer[256];
@@ -307,11 +310,13 @@ void AssetBrowserPanel::DrawTiles(assets::AssetDatabase& database)
     }
 
     // Background: deselect, and the folder menu.
-    if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+    if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() &&
+        ImGui::IsMouseClicked(ImGuiMouseButton_Left))
     {
         m_editor.SelectAsset({});
     }
-    if (ImGui::BeginPopupContextWindow("folderMenu", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
+    if (ImGui::BeginPopupContextWindow("folderMenu",
+                                       ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
     {
         if (ImGui::MenuItem("New Folder..."))
         {
@@ -346,7 +351,8 @@ void AssetBrowserPanel::DrawTile(assets::AssetDatabase& database, const AssetBro
     ImGui::PushID(id.c_str());
 
     const ImVec2 min = ImGui::GetCursorScreenPos();
-    const bool selected = item.kind != AssetBrowserItem::Kind::Folder && item.guid == m_editor.GetSelectedAsset();
+    const bool selected =
+        item.kind != AssetBrowserItem::Kind::Folder && item.guid == m_editor.GetSelectedAsset();
     ImGui::SetNextItemAllowOverlap(); // the expand arrow sits on top
     if (ImGui::InvisibleButton("##tile", size))
     {
@@ -382,9 +388,10 @@ void AssetBrowserPanel::DrawTile(assets::AssetDatabase& database, const AssetBro
     {
         ImGui::SetDragDropPayload(kAssetPayload, &item.guid, sizeof(AssetGuid));
         ImGui::Text("%s", m_editor.GetAssetName(item.guid).c_str());
-        ImGui::TextDisabled("%s", item.type == assets::AssetType::Model || item.type == assets::AssetType::Mesh
-                                      ? "Drop into the Scene view or the Hierarchy"
-                                      : "Drop onto an object or a field");
+        ImGui::TextDisabled("%s",
+                            item.type == assets::AssetType::Model || item.type == assets::AssetType::Mesh
+                                ? "Drop into the Scene view or the Hierarchy"
+                                : "Drop onto an object or a field");
         ImGui::EndDragDropSource();
     }
     if (item.kind == AssetBrowserItem::Kind::Folder)
@@ -417,7 +424,8 @@ void AssetBrowserPanel::DrawTile(assets::AssetDatabase& database, const AssetBro
     const ImVec2 max(min.x + size.x, min.y + size.y);
     if (selected || hovered)
     {
-        drawList.AddRectFilled(min, max, selected ? IM_COL32(60, 90, 140, 200) : IM_COL32(255, 255, 255, 24), 4.0f);
+        drawList.AddRectFilled(min, max, selected ? IM_COL32(60, 90, 140, 200) : IM_COL32(255, 255, 255, 24),
+                               4.0f);
     }
     const f32 pad = 6.0f * scale;
     const ImVec2 thumbMin(min.x + pad, min.y + pad);
@@ -437,19 +445,21 @@ void AssetBrowserPanel::DrawTile(assets::AssetDatabase& database, const AssetBro
     if (item.kind == AssetBrowserItem::Kind::File && item.hasSubAssets)
     {
         const bool expanded = m_expanded[item.guid];
-        const ImVec2 arrow(thumbMax.x - lineHeight, thumbMin.y + (thumbMax.y - thumbMin.y) * 0.5f - lineHeight * 0.5f);
+        const ImVec2 arrow(thumbMax.x - lineHeight,
+                           thumbMin.y + (thumbMax.y - thumbMin.y) * 0.5f - lineHeight * 0.5f);
         ImGui::SetCursorScreenPos(arrow);
         if (ImGui::ArrowButton("##expand", expanded ? ImGuiDir_Left : ImGuiDir_Right))
         {
             m_expanded[item.guid] = !expanded;
         }
-        ImGui::SetItemTooltip(expanded ? "Hide the meshes and materials inside" : "Show the meshes and materials inside");
+        ImGui::SetItemTooltip(expanded ? "Hide the meshes and materials inside"
+                                       : "Show the meshes and materials inside");
     }
 
     const std::string label = FitText(item.name, tile - 4.0f);
     const f32 labelWidth = ImGui::CalcTextSize(label.c_str()).x;
-    const ImU32 textColor =
-        item.kind == AssetBrowserItem::Kind::SubAsset ? IM_COL32(190, 200, 215, 255) : IM_COL32(230, 230, 230, 255);
+    const ImU32 textColor = item.kind == AssetBrowserItem::Kind::SubAsset ? IM_COL32(190, 200, 215, 255)
+                                                                          : IM_COL32(230, 230, 230, 255);
     drawList.AddText(ImVec2(min.x + (tile - labelWidth) * 0.5f, min.y + tile), textColor, label.c_str());
 
     ImGui::SetCursorScreenPos(min);
@@ -457,7 +467,8 @@ void AssetBrowserPanel::DrawTile(assets::AssetDatabase& database, const AssetBro
     ImGui::PopID();
 }
 
-void AssetBrowserPanel::DrawThumbnail(const AssetBrowserItem& item, ImVec2 min, ImVec2 max, ImDrawList& drawList)
+void AssetBrowserPanel::DrawThumbnail(const AssetBrowserItem& item, ImVec2 min, ImVec2 max,
+                                      ImDrawList& drawList)
 {
     if (item.kind == AssetBrowserItem::Kind::Folder)
     {
@@ -484,7 +495,8 @@ void AssetBrowserPanel::DrawThumbnail(const AssetBrowserItem& item, ImVec2 min, 
                 ImVec2 b = max;
                 if (const rhi::TextureDesc* desc = renderer->GetDevice().GetTextureDesc(texture))
                 {
-                    const f32 aspect = static_cast<f32>(desc->width) / static_cast<f32>(std::max(desc->height, 1u));
+                    const f32 aspect =
+                        static_cast<f32>(desc->width) / static_cast<f32>(std::max(desc->height, 1u));
                     const f32 w = b.x - a.x;
                     const f32 h = b.y - a.y;
                     if (aspect > 1.0f)
@@ -577,7 +589,8 @@ void AssetBrowserPanel::DrawRenamePopup(assets::AssetDatabase& database)
         ImGui::OpenPopup(kTitle);
         m_openRename = false;
     }
-    if (!ImGui::BeginPopupModal(kTitle, nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
+    if (!ImGui::BeginPopupModal(kTitle, nullptr,
+                                ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
     {
         return;
     }
@@ -598,12 +611,14 @@ void AssetBrowserPanel::DrawRenamePopup(assets::AssetDatabase& database)
         ImGui::SetKeyboardFocusHere();
     }
     ImGui::SetNextItemWidth(320.0f * ImGui::GetStyle().FontScaleDpi);
-    const bool enter = ImGui::InputText("##name", buffer, sizeof(buffer), ImGuiInputTextFlags_EnterReturnsTrue);
+    const bool enter =
+        ImGui::InputText("##name", buffer, sizeof(buffer), ImGuiInputTextFlags_EnterReturnsTrue);
     m_renameBuffer = buffer;
     if (ImGui::Button("Rename") || enter)
     {
         const std::string_view folder = ParentFolder(record->path);
-        const std::string target = folder.empty() ? m_renameBuffer : std::format("{}/{}", folder, m_renameBuffer);
+        const std::string target =
+            folder.empty() ? m_renameBuffer : std::format("{}/{}", folder, m_renameBuffer);
         if (target != record->path && !m_renameBuffer.empty() && !database.Move(m_renaming, target))
         {
             AE_LOG_WARN(kLog, "Could not rename '{}' to '{}' (is the name taken?)", record->path, target);
@@ -626,7 +641,8 @@ void AssetBrowserPanel::DrawNewFolderPopup(assets::AssetDatabase& database)
         ImGui::OpenPopup(kTitle);
         m_openNewFolder = false;
     }
-    if (!ImGui::BeginPopupModal(kTitle, nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
+    if (!ImGui::BeginPopupModal(kTitle, nullptr,
+                                ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
     {
         return;
     }
@@ -639,7 +655,8 @@ void AssetBrowserPanel::DrawNewFolderPopup(assets::AssetDatabase& database)
         ImGui::SetKeyboardFocusHere();
     }
     ImGui::SetNextItemWidth(320.0f * ImGui::GetStyle().FontScaleDpi);
-    const bool enter = ImGui::InputText("##name", buffer, sizeof(buffer), ImGuiInputTextFlags_EnterReturnsTrue);
+    const bool enter =
+        ImGui::InputText("##name", buffer, sizeof(buffer), ImGuiInputTextFlags_EnterReturnsTrue);
     m_newFolderBuffer = buffer;
     if (ImGui::Button("Create") || enter)
     {
@@ -674,7 +691,8 @@ void AssetBrowserPanel::AcceptMoveInto(assets::AssetDatabase& database, const st
         if (info && info->file)
         {
             const std::string_view name = info->file->GetFileName();
-            const std::string target = folder.empty() ? std::string(name) : std::format("{}/{}", folder, name);
+            const std::string target =
+                folder.empty() ? std::string(name) : std::format("{}/{}", folder, name);
             if (target != info->file->path && !database.Move(info->file->guid, target))
             {
                 AE_LOG_WARN(kLog, "Could not move '{}' to '{}'", info->file->path, target);

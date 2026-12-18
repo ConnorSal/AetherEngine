@@ -103,7 +103,8 @@ void SceneRenderer::WarnOnce(std::string_view kind, const AssetGuid& guid, std::
 {
     if (m_warned.insert(guid).second)
     {
-        AE_LOG_WARN(kLog, "Cannot draw {} {}: {}; objects using it are skipped", kind, guid.ToString(), reason);
+        AE_LOG_WARN(kLog, "Cannot draw {} {}: {}; objects using it are skipped", kind, guid.ToString(),
+                    reason);
     }
 }
 

@@ -1,7 +1,6 @@
-#include "Importers.h"
-
 #include <aether/jobs/JobSystem.h>
 
+#include "Importers.h"
 #include <stb_image.h>
 #include <stb_image_resize2.h>
 
@@ -125,8 +124,9 @@ void Resize(Image& image, u32 width, u32 height, TextureType type)
         }
         else
         {
-            stbir_resize_uint8_linear(image.rgba8.data(), w, h, w * 4, resized.data(), static_cast<int>(width),
-                                      static_cast<int>(height), static_cast<int>(width) * 4, STBIR_4CHANNEL);
+            stbir_resize_uint8_linear(image.rgba8.data(), w, h, w * 4, resized.data(),
+                                      static_cast<int>(width), static_cast<int>(height),
+                                      static_cast<int>(width) * 4, STBIR_4CHANNEL);
         }
         image.rgba8 = std::move(resized);
     }
@@ -139,7 +139,8 @@ void RenormalizeNormals(Image& image)
 {
     for (usize i = 0; i + 3 < image.rgba8.size(); i += 4)
     {
-        Vec3 n{image.rgba8[i] / 127.5f - 1.0f, image.rgba8[i + 1] / 127.5f - 1.0f, image.rgba8[i + 2] / 127.5f - 1.0f};
+        Vec3 n{image.rgba8[i] / 127.5f - 1.0f, image.rgba8[i + 1] / 127.5f - 1.0f,
+               image.rgba8[i + 2] / 127.5f - 1.0f};
         const f32 length = Length(n);
         n = length > 1e-6f ? n * (1.0f / length) : Vec3{0.0f, 0.0f, 1.0f};
         image.rgba8[i] = static_cast<u8>(std::lround((n.x + 1.0f) * 127.5f));
@@ -197,19 +198,21 @@ public:
         std::transform(lower.begin(), lower.end(), lower.begin(),
                        [](char c) { return static_cast<char>(std::tolower(static_cast<unsigned char>(c))); });
         const usize slash = lower.find_last_of('/');
-        const std::string_view file = std::string_view(lower).substr(slash == std::string::npos ? 0 : slash + 1);
+        const std::string_view file =
+            std::string_view(lower).substr(slash == std::string::npos ? 0 : slash + 1);
         if (file.ends_with(".hdr"))
         {
             texture.type = TextureType::Hdr;
         }
-        else if (file.find("normal") != std::string_view::npos || file.find("_nrm") != std::string_view::npos ||
-                 file.find("_n.") != std::string_view::npos)
+        else if (file.find("normal") != std::string_view::npos ||
+                 file.find("_nrm") != std::string_view::npos || file.find("_n.") != std::string_view::npos)
         {
             texture.type = TextureType::NormalMap;
         }
         else if (file.find("roughness") != std::string_view::npos ||
                  file.find("metallic") != std::string_view::npos ||
-                 file.find("occlusion") != std::string_view::npos || file.find("_orm") != std::string_view::npos)
+                 file.find("occlusion") != std::string_view::npos ||
+                 file.find("_orm") != std::string_view::npos)
         {
             texture.type = TextureType::Linear;
         }
@@ -337,9 +340,10 @@ bool BuildTexture(Image image, const TextureImportSettings& settings, ImportCont
     {
         const u32 width = (image.width + 3) / 4 * 4;
         const u32 height = (image.height + 3) / 4 * 4;
-        context.Warn(std::format("scaled from {}x{} to {}x{}: block compression needs sizes that are multiples "
-                                 "of 4",
-                                 image.width, image.height, width, height));
+        context.Warn(
+            std::format("scaled from {}x{} to {}x{}: block compression needs sizes that are multiples "
+                        "of 4",
+                        image.width, image.height, width, height));
         Resize(image, width, height, type);
     }
 
@@ -370,8 +374,8 @@ bool BuildTexture(Image image, const TextureImportSettings& settings, ImportCont
                                 context.GetJobs(), blocks, error))
             {
                 // Start over uncompressed: every level must have the same format.
-                context.Warn(std::format("block compression failed ({}); the texture is stored uncompressed",
-                                         error));
+                context.Warn(
+                    std::format("block compression failed ({}); the texture is stored uncompressed", error));
                 TextureImportSettings uncompressed = settings;
                 uncompressed.compression = TextureCompression::Uncompressed;
                 uncompressed.flipVertically = false; // `top` is flipped already

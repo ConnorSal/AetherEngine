@@ -1,5 +1,4 @@
 #include "Importers.h"
-
 #include <ufbx.h>
 
 #include <array>
@@ -77,7 +76,8 @@ public:
         return refl::TypeRegistry::Global().Get<ModelImportSettings>();
     }
 
-    ImportDependencies GetDependencies(std::span<const u8> source, const fs::Path& /*sourcePath*/) const override
+    ImportDependencies GetDependencies(std::span<const u8> source,
+                                       const fs::Path& /*sourcePath*/) const override
     {
         ImportDependencies dependencies;
         ufbx_load_opts options = LoadOptions();
@@ -110,7 +110,8 @@ public:
         const ufbx_load_opts options = LoadOptions();
         ufbx_error error{};
         Scene loaded;
-        loaded.scene = ufbx_load_memory(context.GetSource().data(), context.GetSource().size(), &options, &error);
+        loaded.scene =
+            ufbx_load_memory(context.GetSource().data(), context.GetSource().size(), &options, &error);
         if (!loaded.scene)
         {
             context.Fail(std::format("not a readable FBX file: {}",
@@ -138,8 +139,8 @@ public:
             {
                 Image pixels;
                 std::string decodeError;
-                if (DecodeImage({static_cast<const u8*>(texture->content.data), texture->content.size}, pixels,
-                                decodeError))
+                if (DecodeImage({static_cast<const u8*>(texture->content.data), texture->content.size},
+                                pixels, decodeError))
                 {
                     TextureImportSettings textureSettings;
                     textureSettings.type = type;
@@ -152,7 +153,8 @@ public:
                 }
                 else
                 {
-                    context.Warn(std::format("embedded texture '{}': {}", ToString(texture->name), decodeError));
+                    context.Warn(
+                        std::format("embedded texture '{}': {}", ToString(texture->name), decodeError));
                 }
             }
             else
@@ -176,7 +178,8 @@ public:
             {
                 MaterialData material;
                 const ufbx_material_pbr_maps& pbr = source->pbr;
-                const f32 factor = pbr.base_factor.has_value ? static_cast<f32>(pbr.base_factor.value_real) : 1.0f;
+                const f32 factor =
+                    pbr.base_factor.has_value ? static_cast<f32>(pbr.base_factor.value_real) : 1.0f;
                 material.baseColor = {static_cast<f32>(pbr.base_color.value_vec4.x) * factor,
                                       static_cast<f32>(pbr.base_color.value_vec4.y) * factor,
                                       static_cast<f32>(pbr.base_color.value_vec4.z) * factor,
@@ -185,9 +188,9 @@ public:
                                           : 1.0f};
                 material.metallic = static_cast<f32>(pbr.metalness.value_real);
                 material.roughness = static_cast<f32>(pbr.roughness.value_real);
-                material.emissive = ToVec3(pbr.emission_color.value_vec3) *
-                                    (pbr.emission_factor.has_value ? static_cast<f32>(pbr.emission_factor.value_real)
-                                                                   : 1.0f);
+                material.emissive =
+                    ToVec3(pbr.emission_color.value_vec3) *
+                    (pbr.emission_factor.has_value ? static_cast<f32>(pbr.emission_factor.value_real) : 1.0f);
                 material.baseColorTexture = textureGuid(pbr.base_color, TextureType::Color);
                 material.normalTexture = textureGuid(pbr.normal_map, TextureType::NormalMap);
                 material.emissiveTexture = textureGuid(pbr.emission_color, TextureType::Color);
@@ -207,7 +210,8 @@ public:
         for (const ufbx_mesh* mesh : scene.meshes)
         {
             triangle.resize(mesh->max_face_triangles * 3);
-            const std::string meshName = mesh->name.length > 0 ? ToString(mesh->name) : std::format("Mesh{}", mesh->typed_id);
+            const std::string meshName =
+                mesh->name.length > 0 ? ToString(mesh->name) : std::format("Mesh{}", mesh->typed_id);
             const bool hasUv = mesh->vertex_uv.exists;
             const bool hasNormal = mesh->vertex_normal.exists;
             std::vector<Part>& parts = meshParts[mesh];
@@ -227,7 +231,8 @@ public:
                     {
                         const u32 index = triangle[i];
                         MeshVertex vertex;
-                        vertex.position = ToVec3(ufbx_get_vertex_vec3(&mesh->vertex_position, index)) * settings.scale;
+                        vertex.position =
+                            ToVec3(ufbx_get_vertex_vec3(&mesh->vertex_position, index)) * settings.scale;
                         if (hasNormal)
                         {
                             vertex.normal = ToVec3(ufbx_get_vertex_vec3(&mesh->vertex_normal, index));
@@ -274,8 +279,9 @@ public:
             out.parent = parent;
             const ufbx_transform& transform = node->local_transform;
             out.position = ToVec3(transform.translation) * settings.scale;
-            out.rotation = Quat{static_cast<f32>(transform.rotation.x), static_cast<f32>(transform.rotation.y),
-                                static_cast<f32>(transform.rotation.z), static_cast<f32>(transform.rotation.w)};
+            out.rotation =
+                Quat{static_cast<f32>(transform.rotation.x), static_cast<f32>(transform.rotation.y),
+                     static_cast<f32>(transform.rotation.z), static_cast<f32>(transform.rotation.w)};
             out.scale = ToVec3(transform.scale);
             if (node->mesh)
             {

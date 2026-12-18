@@ -1,8 +1,7 @@
-#include "../assets/AssetTestUtils.h"
-
 #include <aether/editor/AssetTools.h>
 #include <aether/scene/Components.h>
 
+#include "../assets/AssetTestUtils.h"
 #include <doctest/doctest.h>
 
 #include <algorithm>

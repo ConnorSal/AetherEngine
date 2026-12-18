@@ -171,7 +171,8 @@ bool EditorApp::OpenProject(const fs::Path& projectRoot)
         return false;
     }
     const std::u8string root = m_assets.GetProjectRoot().u8string();
-    fs::WriteText(fs::GetExecutableDirectory() / kLastProjectFile, std::string(root.begin(), root.end()) + "\n");
+    fs::WriteText(fs::GetExecutableDirectory() / kLastProjectFile,
+                  std::string(root.begin(), root.end()) + "\n");
     AE_LOG_INFO(kLog, "Opened the project {} ({} assets)", m_assets.GetProjectRoot().string(),
                 m_assets.GetRecords().size());
     return true;

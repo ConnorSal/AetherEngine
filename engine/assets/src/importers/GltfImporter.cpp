@@ -1,7 +1,6 @@
-#include "Importers.h"
-
 #include <aether/math/Mat4.h>
 
+#include "Importers.h"
 #include <cgltf.h>
 
 #include <algorithm>
@@ -105,7 +104,8 @@ bool LoadBuffers(cgltf_data* data, const fs::Path& folder, std::string& error)
             buffer.data_free_method = cgltf_data_free_method_memory_free;
             continue;
         }
-        const fs::Path path = folder / fs::Path(std::u8string(reinterpret_cast<const char8_t*>(DecodeUri(uri).c_str())));
+        const fs::Path path =
+            folder / fs::Path(std::u8string(reinterpret_cast<const char8_t*>(DecodeUri(uri).c_str())));
         const std::optional<std::vector<u8>> bytes = fs::ReadBinary(path);
         if (!bytes || bytes->size() < buffer.size)
         {
@@ -144,7 +144,8 @@ TextureType UsageOf(const cgltf_data* data, const cgltf_image* image)
         {
             return TextureType::NormalMap;
         }
-        if (uses(material.pbr_metallic_roughness.metallic_roughness_texture) || uses(material.occlusion_texture))
+        if (uses(material.pbr_metallic_roughness.metallic_roughness_texture) ||
+            uses(material.occlusion_texture))
         {
             return TextureType::Linear;
         }
@@ -164,7 +165,8 @@ public:
         return refl::TypeRegistry::Global().Get<ModelImportSettings>();
     }
 
-    ImportDependencies GetDependencies(std::span<const u8> source, const fs::Path& /*sourcePath*/) const override
+    ImportDependencies GetDependencies(std::span<const u8> source,
+                                       const fs::Path& /*sourcePath*/) const override
     {
         ImportDependencies dependencies;
         CgltfData parsed;
@@ -217,7 +219,8 @@ public:
 
         UniqueNames names;
 
-        // Images: embedded ones become texture assets of this file, external ones are the assets of their files.
+        // Images: embedded ones become texture assets of this file, external ones are the assets of their
+        // files.
         std::vector<AssetGuid> imageGuids(data->images_count);
         for (cgltf_size i = 0; i < data->images_count; ++i)
         {
@@ -291,7 +294,8 @@ public:
                     material.baseColorTexture = textureGuid(pbr.base_color_texture);
                     material.metallicRoughnessTexture = textureGuid(pbr.metallic_roughness_texture);
                 }
-                material.emissive = {source.emissive_factor[0], source.emissive_factor[1], source.emissive_factor[2]};
+                material.emissive = {source.emissive_factor[0], source.emissive_factor[1],
+                                     source.emissive_factor[2]};
                 material.normalTexture = textureGuid(source.normal_texture);
                 material.occlusionTexture = textureGuid(source.occlusion_texture);
                 material.emissiveTexture = textureGuid(source.emissive_texture);
@@ -300,8 +304,8 @@ public:
                                                                                    : AlphaMode::Opaque;
                 material.alphaCutoff = source.alpha_cutoff;
                 material.doubleSided = source.double_sided != 0;
-                const std::string name =
-                    names.Make("material/" + (source.name ? std::string(source.name) : std::format("Material{}", i)));
+                const std::string name = names.Make(
+                    "material/" + (source.name ? std::string(source.name) : std::format("Material{}", i)));
                 materialGuids[i] = context.AddAsset(name, AssetType::Material, Encode(material));
             }
         }
@@ -321,7 +325,8 @@ public:
                 const cgltf_primitive& primitive = mesh.primitives[p];
                 if (primitive.type != cgltf_primitive_type_triangles)
                 {
-                    context.Warn(std::format("mesh '{}' primitive {}: only triangle lists are imported", meshName, p));
+                    context.Warn(
+                        std::format("mesh '{}' primitive {}: only triangle lists are imported", meshName, p));
                     continue;
                 }
                 if (primitive.has_draco_mesh_compression)
@@ -409,7 +414,8 @@ public:
                 part.mesh = context.AddAsset(name, AssetType::Mesh, Encode(out));
                 if (primitive.material)
                 {
-                    part.material = materialGuids[static_cast<usize>(cgltf_material_index(data, primitive.material))];
+                    part.material =
+                        materialGuids[static_cast<usize>(cgltf_material_index(data, primitive.material))];
                 }
                 meshParts[m].parts.push_back(part);
             }
@@ -420,7 +426,8 @@ public:
         const auto addNode = [&](auto& self, const cgltf_node* node, i32 parent) -> void
         {
             ModelNode out;
-            out.name = node->name ? std::string(node->name) : std::format("Node{}", cgltf_node_index(data, node));
+            out.name =
+                node->name ? std::string(node->name) : std::format("Node{}", cgltf_node_index(data, node));
             out.parent = parent;
             if (node->has_matrix)
             {
@@ -436,7 +443,8 @@ public:
                 }
                 if (node->has_rotation)
                 {
-                    out.rotation = Quat{node->rotation[0], node->rotation[1], node->rotation[2], node->rotation[3]};
+                    out.rotation =
+                        Quat{node->rotation[0], node->rotation[1], node->rotation[2], node->rotation[3]};
                 }
                 if (node->has_scale)
                 {
@@ -455,7 +463,8 @@ public:
                 self(self, node->children[c], index);
             }
         };
-        const cgltf_scene* scene = data->scene ? data->scene : (data->scenes_count > 0 ? &data->scenes[0] : nullptr);
+        const cgltf_scene* scene =
+            data->scene ? data->scene : (data->scenes_count > 0 ? &data->scenes[0] : nullptr);
         if (scene)
         {
             for (cgltf_size i = 0; i < scene->nodes_count; ++i)
@@ -479,7 +488,8 @@ public:
             for (cgltf_size m = 0; m < data->meshes_count; ++m)
             {
                 ModelNode node;
-                node.name = data->meshes[m].name ? std::string(data->meshes[m].name) : std::format("Mesh{}", m);
+                node.name =
+                    data->meshes[m].name ? std::string(data->meshes[m].name) : std::format("Mesh{}", m);
                 node.parts = meshParts[m].parts;
                 model.nodes.push_back(std::move(node));
             }

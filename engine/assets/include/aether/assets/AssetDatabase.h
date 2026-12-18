@@ -65,8 +65,8 @@ struct AssetRecord
     u64 version = 0;              // bumped on every import that changed the artifacts
 
     // What the last import was based on (to tell when to import again).
-    Hash128 cacheKey;       // key of the cache entry holding the artifacts
-    Hash128 sourceHash;     // contents of the source file
+    Hash128 cacheKey;   // key of the cache entry holding the artifacts
+    Hash128 sourceHash; // contents of the source file
     u64 sourceSize = 0;
     i64 sourceTime = 0;
     u64 metaSize = 0;
@@ -82,17 +82,17 @@ struct AssetInfo
 {
     AssetGuid guid;
     AssetType type = AssetType::Unknown;
-    std::string name;                 // file name, or "file name/sub-asset name"
+    std::string name;                  // file name, or "file name/sub-asset name"
     const AssetRecord* file = nullptr; // the file it comes from (null for built-in assets)
     const SubAsset* asset = nullptr;
 };
 
 struct AssetDatabaseDesc
 {
-    jobs::JobSystem* jobs = nullptr;            // where imports run; null: jobs::JobSystem::Default()
+    jobs::JobSystem* jobs = nullptr;             // where imports run; null: jobs::JobSystem::Default()
     const ImporterRegistry* importers = nullptr; // null: the engine's importers
-    bool watchFiles = true;                     // look for changed files in Update()
-    f64 watchInterval = 0.5;                    // seconds between looks
+    bool watchFiles = true;                      // look for changed files in Update()
+    f64 watchInterval = 0.5;                     // seconds between looks
 };
 
 // The editor's view of a project's assets (spec: every asset gets a stable GUID, the import cache is
@@ -208,7 +208,8 @@ private:
     std::vector<std::unique_ptr<AssetRecord>> m_records;
     std::unordered_map<AssetGuid, AssetRecord*> m_byGuid;
     std::unordered_map<std::string, AssetRecord*> m_byPath;
-    std::unordered_map<AssetGuid, std::pair<AssetRecord*, usize>> m_subAssets; // GUID -> file, index in assets
+    std::unordered_map<AssetGuid, std::pair<AssetRecord*, usize>>
+        m_subAssets; // GUID -> file, index in assets
     std::vector<std::string> m_folders;
     std::shared_ptr<const PathSnapshot> m_pathSnapshot; // path -> GUID, for imports on job threads
 

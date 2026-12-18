@@ -83,7 +83,7 @@ struct NativeApi
     u32 meshRendererBaseColorOffset;
     u32 meshRendererMetallicOffset;
     u32 meshRendererRoughnessOffset;
-    u32 stringSize; // sizeof(std::string), the stride of a list of strings
+    u32 stringSize;   // sizeof(std::string), the stride of a list of strings
     u32 assetRefSize; // 16: AssetRef is a GUID, read and written in place
     u32 meshRendererMaterialOffset;
     u64 meshRendererTypeId;

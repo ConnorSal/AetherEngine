@@ -65,6 +65,26 @@ Out of scope for v1: other platforms, tilemaps, a profiler, navigation and AI, n
 - Hot reload after `dotnet build`, keeping field values; scripts that disappear keep their data.
 - Sample `HelloScripts` with C# scripts; the editor's Scripts menu; `scripting` tests on the real runtime.
 
-## Milestone 6 plan (next)
+## Milestone 6 (done)
 
-- Asset importer with stable GUIDs and the content-addressed import cache.
+- `engine/jobs` (`Aether::Jobs`): a worker pool with dependencies between jobs, `Wait` that helps run other jobs,
+  and `ParallelFor`. Imports and block compression run on it.
+- `engine/assets` (`Aether::Assets`): stable 128-bit asset GUIDs in `.meta` files next to each asset; importers
+  for glTF 2.0 (cgltf), FBX (ufbx), PNG/JPG/TGA/HDR textures (stb_image) compressed to BC1/3/4/5/6H/7 with
+  mip maps (DirectXTex), WAV/OGG/MP3 audio (probed with miniaudio, kept encoded) and TTF/OTF fonts turned into
+  signed distance field atlases (stb_truetype); a content-addressed import cache in `Library/ImportCache`
+  (keyed by a hash of the source, settings, importer version and dependencies); the `AssetDatabase` with a file
+  watcher that re-imports changed files, and that keeps GUIDs through renames and moves.
+- `AssetRef` is now a GUID in C++, in C# and in scene files. Scenes from earlier milestones still load
+  (`builtin/Cube` and the like).
+- The RHI creates block-compressed textures with full mip chains; the `SceneRenderer` loads meshes, textures
+  and materials by GUID and reloads them when they are re-imported (hot reload without restarting).
+- Editor: projects (`--project`, File > Open Project), the Assets panel (folders, thumbnails, search, rename,
+  move, reimport), import settings in the Inspector, asset fields with pickers and drag and drop, and models
+  dragged into the Scene view or the Hierarchy become game objects.
+- `samples/SampleProject`: models, textures, a sky, audio, a font and a demo scene; the editor opens it by
+  default.
+
+## Milestone 7 plan (next)
+
+- Input, then physics in 2D and 3D (Box2D v3, Jolt), then audio (miniaudio) playing the imported clips.
