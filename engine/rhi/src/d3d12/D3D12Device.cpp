@@ -3,6 +3,7 @@
 #include <aether/core/Assert.h>
 
 #include <cstring>
+#include <string>
 
 namespace aether::rhi::d3d12
 {
@@ -17,6 +18,42 @@ constexpr u32 kResourceHeapSize = 65536;
 constexpr u64 AlignUp(u64 value, u64 alignment)
 {
     return (value + alignment - 1u) & ~(alignment - 1u);
+}
+
+// Folder of the running executable, with a trailing backslash.
+std::wstring ExecutableDirectory()
+{
+    std::wstring path(MAX_PATH, L'\0');
+    for (;;)
+    {
+        const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+        if (length == 0)
+        {
+            return L".\\";
+        }
+        if (length < path.size())
+        {
+            path.resize(length);
+            break;
+        }
+        path.resize(path.size() * 2);
+    }
+    const std::size_t slash = path.find_last_of(L"\\/");
+    return slash == std::wstring::npos ? std::wstring(L".\\") : path.substr(0, slash + 1);
+}
+
+// CreateDeviceFactory takes an ANSI path.
+std::string NarrowPath(const std::wstring& path)
+{
+    const int size = WideCharToMultiByte(CP_ACP, 0, path.c_str(), static_cast<int>(path.size()), nullptr, 0,
+                                         nullptr, nullptr);
+    std::string result(static_cast<std::size_t>(size > 0 ? size : 0), '\0');
+    if (size > 0)
+    {
+        WideCharToMultiByte(CP_ACP, 0, path.c_str(), static_cast<int>(path.size()), result.data(), size,
+                            nullptr, nullptr);
+    }
+    return result;
 }
 
 D3D12_HEAP_PROPERTIES HeapProperties(D3D12_HEAP_TYPE type)
@@ -169,27 +206,44 @@ void D3D12Device::LoadAgilityRuntime()
     // Ask for the Agility SDK runtime copied to <exe>/D3D12/ (see engine/rhi/CMakeLists.txt). Unlike the
     // D3D12SDKVersion export, this fails softly: on an OS that refuses the redistributable (Windows Server,
     // old Windows 10 builds) we keep the OS runtime instead of losing D3D12 altogether.
+    //
+    // The path is built from the executable's own folder, so it doesn't depend on the working directory the
+    // program was started from.
+    const std::wstring sdkDirWide = ExecutableDirectory() + L"D3D12\\";
+    const std::string sdkDir = NarrowPath(sdkDirWide);
+    const bool coreFound =
+        GetFileAttributesW((sdkDirWide + L"D3D12Core.dll").c_str()) != INVALID_FILE_ATTRIBUTES;
+
     HMODULE d3d12 = GetModuleHandleW(L"d3d12.dll");
     const auto getInterface = d3d12 ? reinterpret_cast<PFN_D3D12_GET_INTERFACE>(
                                           reinterpret_cast<void*>(GetProcAddress(d3d12, "D3D12GetInterface")))
                                     : nullptr;
-    ComPtr<ID3D12SDKConfiguration1> config;
+    ComPtr<ID3D12SDKConfiguration> config;
+    ComPtr<ID3D12SDKConfiguration1> config1;
     HRESULT hr =
         getInterface ? getInterface(CLSID_D3D12SDKConfiguration, IID_PPV_ARGS(&config)) : E_NOINTERFACE;
     if (SUCCEEDED(hr))
     {
-        hr = config->CreateDeviceFactory(D3D12_SDK_VERSION, ".\\D3D12\\", IID_PPV_ARGS(&m_deviceFactory));
+        hr = config.As(&config1);
     }
     if (SUCCEEDED(hr))
     {
-        AE_LOG_INFO(kLogCategory, "Using the D3D12 Agility SDK runtime 1.{}", D3D12_SDK_VERSION);
+        hr = config1->CreateDeviceFactory(D3D12_SDK_VERSION, sdkDir.c_str(), IID_PPV_ARGS(&m_deviceFactory));
+    }
+    if (SUCCEEDED(hr))
+    {
+        AE_LOG_INFO(kLogCategory, "Using the D3D12 Agility SDK runtime 1.{} from '{}'", D3D12_SDK_VERSION,
+                    sdkDir);
     }
     else
     {
         m_deviceFactory.Reset();
-        AE_LOG_INFO(kLogCategory,
-                    "Agility SDK runtime not available (HRESULT 0x{:08X}); using the OS D3D12 runtime",
-                    static_cast<u32>(hr));
+        AE_LOG_WARN(
+            kLogCategory,
+            "Agility SDK runtime 1.{} not available from '{}' (HRESULT 0x{:08X}{}); using the OS D3D12 "
+            "runtime",
+            D3D12_SDK_VERSION, sdkDir, static_cast<u32>(hr),
+            coreFound ? "" : ", D3D12Core.dll is missing there");
     }
 }
 
