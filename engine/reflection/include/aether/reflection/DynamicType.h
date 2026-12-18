@@ -10,8 +10,8 @@
 //
 // The scripting layer describes a script's public fields; MakeDynamicType lays them out in a native buffer
 // (in order, each at its natural alignment) and fills in the TypeInfo, including the lifetime functions. The
-// result is an ordinary TypeInfo: the serializer, the Inspector, undo and the scene's component pools treat it
-// like any C++ type.
+// result is an ordinary TypeInfo: the serializer, the Inspector, undo and the scene's component pools treat
+// it like any C++ type.
 //
 // Values are stored as their C++ counterparts: bool, i32, u32, f32, Vec2, Vec3, Vec4, Quat, std::string,
 // AssetRef, an Entity handle (u32) and enums as integers of their size. Lists are std::vector of the element

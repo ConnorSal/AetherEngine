@@ -26,6 +26,8 @@ Each layer calls only the layer below it.
 | `Aether::Runtime`   | `engine/runtime`    | Core, Platform, Render        | 1         |
 | `Aether::Scene`     | `engine/scene`      | Core, Platform, Reflection    | 3         |
 | `Aether::SceneRender`| `engine/scenerender`| Scene, Render                | 3         |
+| `Aether::Scripting` | `engine/scripting`  | Scene, nethost (private)      | 5         |
+| `HelloScripts`      | `samples/`          | Engine, C# scripts            | 5         |
 | `HelloScene`        | `samples/`          | Engine                        | 3         |
 | `HelloRender`       | `samples/`          | Engine                        | 2         |
 | `Aether::Engine`    | `engine/`           | umbrella over all engine libs | 1         |
@@ -34,11 +36,11 @@ Each layer calls only the layer below it.
 | `AetherEditor`      | `editor/`           | EditorLib                     | 1         |
 | `HelloWindow`       | `samples/`          | Engine                        | 1         |
 | `AetherTests`       | `tests/`            | Engine, doctest               | 1         |
-| `AetherScripting`   | `scripting/`        | .NET 10 SDK (`dotnet build`)  | 1 (stub)  |
+| `AetherScriptingApi`| `scripting/`        | .NET 10 SDK (`dotnet build`)  | 5         |
 
 Modules planned for later milestones slot in as more `engine/<module>` libraries, each added with
 `aether_add_module()`: `jobs`, `assets`, `input`, `physics`,
-`audio`, `animation`, `vfx`, `ui`, `scripting` (the native host). The rule stays the same: a module may only
+`audio`, `animation`, `vfx`, `ui`. The rule stays the same: a module may only
 link modules from a lower layer, and engine code never links editor code (spec: the player build leaves out
 all editor code).
 
@@ -191,6 +193,50 @@ highest-priority Camera, the first directional Light, every MeshRenderer and Spr
 `AssetRef`s through names the application registered (`builtin/Cube`, `builtin/Sphere`, `builtin/Plane` built
 in; real asset GUIDs in milestone 6) and submits them.
 
+## C# scripting
+
+**(spec)** .NET 10 CoreCLR hosted through `nethost`/`hostfxr`, a binding layer of function pointers both ways,
+script components with an explicit lifecycle, hot reload with one collectible `AssemblyLoadContext` per script
+assembly, scripts built with `dotnet build`. Native side: `engine/scripting` (`ScriptEngine`); managed side:
+`scripting/AetherEngine.Scripting`.
+
+- **Hosting** (`DotNetHost`): nethost's `get_hostfxr_path` finds the installed .NET, then
+  `hostfxr_initialize_for_runtime_config` starts CoreCLR from `bin/managed/AetherEngine.Scripting.runtimeconfig.json`
+  (framework-dependent, .NET 10). The `load_assembly` delegate puts the engine API in the default load context and
+  `get_function_pointer` returns its one bootstrap, `AetherEngine.Interop.Host.Initialize`. nethost comes from the
+  SDK's own app host pack (`packs/Microsoft.NETCore.App.Host.win-x64`), found by `cmake/AetherDotNet.cmake`, and
+  `nethost.dll` is copied next to each executable. The runtime starts once per process and is never stopped.
+- **Binding layer** (`engine/scripting/src/Interop.h`, mirrored in `Interop/NativeApi.cs`): `Initialize` swaps two
+  tables of plain C function pointers. `NativeApi` (engine for C#): logging, game objects, Transform and component
+  access, strings and lists inside component data, script type registration, and the offsets of engine structs C#
+  reads in place. `ManagedApi` (C# `[UnmanagedCallersOnly]` methods for the engine): load and unload assemblies,
+  create, destroy and sync instances, update. Both sides check the struct sizes. Strings cross as UTF-8 pointer
+  and length; managed entry points catch every exception.
+- **Script types**: loading an assembly registers each class derived from `Script` as a component type named by
+  its full C# name. Its public fields go to `NativeApi.registerScriptType`, which lays them out with
+  `refl::MakeDynamicType` (`aether/reflection/DynamicType.h`: native storage per field kind, generic construct,
+  copy and destroy, defaults copied from `TypeInfo::userData`), registers the `TypeInfo` (`TypeOrigin::Managed`)
+  and a component type whose pool is a `DynamicComponentPool`. So scene files, the Inspector, undo and
+  multi-object editing treat script fields exactly like C++ fields. C# writes the defaults (from a new instance)
+  into the defaults buffer. Reflection describes data only; the lifecycle is never called by name.
+- **Instances**: while `SetRunning(true)`, `Update` gives every script component in the scene a C# object
+  (fields read from the component, then `OnCreate`), calls `OnUpdate(dt)` on all of them in one transition into
+  C# (a plain loop: no allocation), and destroys instances whose component or object is gone (`OnDestroy`, at the
+  next Update). The C# fields are the live values while running; `SyncInstancesToComponents` writes them back
+  (before saving and before a reload). An exception in `OnUpdate` is logged and pauses that script until the next
+  reload. The editor loads script types but does not run them yet (Play mode is milestone 10).
+- **Hot reload**: `Update` polls the scripts folder (`bin/Scripts/*.dll`) and reloads once a change has settled.
+  Images are read into memory first (the DLL is never locked, so `dotnet build` can overwrite it). Then:
+  instances sync and get `OnDestroy`; every script component is serialized into its object's "unknown
+  components" and the pools are emptied; every load context is unloaded and the collector runs until they are
+  gone (a context that stays alive is reported); the new images load, each into its own collectible
+  `AssemblyLoadContext`, dependencies first; components are restored from the kept data, so values survive,
+  removed fields are dropped with one warning and new fields get their defaults. Components of scripts that no
+  longer exist stay as data and are saved as they were. Type IDs, component indices and `TypeInfo` addresses stay
+  the same across reloads.
+- **Thread awareness**: scene functions check they are on the main thread (C# throws
+  `InvalidOperationException`, the engine logs and refuses); logging is allowed from any thread.
+
 ## Editor
 
 Three layers, so the player build (and engine code) never links editor code **(spec)**:
@@ -205,7 +251,8 @@ Three layers, so the player build (and engine code) never links editor code **(s
 - `editor/src` (`Aether::EditorLib`): the Dear ImGui backends (`ImGuiRenderer`, `ImGuiPlatform`), `Editor`
   (menus, shortcuts, docking layout, file actions) and the panels. ImGui texture IDs are bindless indices + 1,
   so any engine texture can be shown with `ImGui::Image`.
-- `AetherEditor`: `EditorApp` wires the renderer, ImGui and the editor into the main loop. The panel layout
+- `AetherEditor`: `EditorApp` wires the renderer, ImGui, the script engine and the editor into the main loop.
+  Script components appear in Add Component under their class name; the Scripts menu (Ctrl+R) reloads them. The panel layout
   is kept in `AetherEditor.ini` next to the executable.
 
 The gizmo is our own code (`editor/core/Gizmo.h`) rather than ImGuizmo: it draws through ImGui draw lists but
@@ -254,8 +301,9 @@ come later behind the same API).
 ## Dependencies
 
 vcpkg in manifest mode, pinned by the registry baseline in `vcpkg-configuration.json` (works with both a vcpkg clone and the copy bundled with Visual Studio), triplet `x64-windows` (dynamic CRT,
-DLLs copied next to each executable after build). Current: SDL3, doctest, DirectX-Headers, the D3D12 Agility
-SDK (`directx12-agility`) and DXC (`directx-dxc`, build-time only). Dear ImGui (`imgui[docking-experimental]`, M4). Planned, per the spec: cgltf, ufbx, stb (M6), Box2D v3, Jolt (M7), miniaudio (M7), and the .NET 10 `nethost` package (M5).
+DLLs copied next to each executable after build). The .NET 10 SDK is not a vcpkg package: CMake finds `dotnet`
+and takes nethost from the SDK. Current: SDL3, doctest, DirectX-Headers, the D3D12 Agility
+SDK (`directx12-agility`) and DXC (`directx-dxc`, build-time only). Dear ImGui (`imgui[docking-experimental]`, M4). Planned, per the spec: cgltf, ufbx, stb (M6), Box2D v3, Jolt (M7), miniaudio (M7).
 
 ## Testing
 
@@ -266,4 +314,6 @@ on WARP and reads pixels back, so it runs in CI without a graphics card. Render 
 fake device (`tests/render/FakeDevice.h`). The reflection, scene and editor-core tests are
 platform-independent; a `gpu` test renders a scene loaded from text. The editor UI tests run the panels in an
 ImGui context without a window (clicks and drags all over the window, shortcuts), and `gpu` tests draw ImGui
-and the Scene view on WARP.
+and the Scene view on WARP. The `scripting` suite hosts the real .NET runtime: it loads
+`tests/scripting/TestScripts` (two versions of one assembly, built into `bin/TestScripts/v1` and `v2`), runs
+script components and hot-reloads between the versions.

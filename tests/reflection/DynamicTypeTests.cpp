@@ -39,11 +39,11 @@ TEST_SUITE("Reflection")
     TEST_CASE("Dynamic types lay out fields at their natural alignment")
     {
         const std::vector<DynamicFieldDesc> fields = {
-            Field("flag", FieldKind::Bool),       Field("speed", FieldKind::F32),
-            Field("name", FieldKind::String),     Field("direction", FieldKind::Vec3),
-            Field("rotation", FieldKind::Quat),   Field("weights", FieldKind::List, FieldKind::F32),
-            Field("mesh", FieldKind::Asset),      Field("target", FieldKind::Entity),
-            Field("nested", FieldKind::Struct),   Field("flags", FieldKind::List, FieldKind::Bool),
+            Field("flag", FieldKind::Bool),     Field("speed", FieldKind::F32),
+            Field("name", FieldKind::String),   Field("direction", FieldKind::Vec3),
+            Field("rotation", FieldKind::Quat), Field("weights", FieldKind::List, FieldKind::F32),
+            Field("mesh", FieldKind::Asset),    Field("target", FieldKind::Entity),
+            Field("nested", FieldKind::Struct), Field("flags", FieldKind::List, FieldKind::Bool),
         };
         std::string skipped;
         const TypeInfo type = MakeDynamicType("Test.Layout", fields, &skipped);
@@ -86,7 +86,8 @@ TEST_SUITE("Reflection")
         withDefaults.userData = defaults.Get();
         TypeInstance object(withDefaults);
         CHECK(At<f32>(object.Get(), type, "speed") == 90.0f);
-        CHECK(At<std::string>(object.Get(), type, "name") == "a name long enough to live on the heap, not in SSO");
+        CHECK(At<std::string>(object.Get(), type, "name") ==
+              "a name long enough to live on the heap, not in SSO");
         CHECK(At<std::vector<std::string>>(object.Get(), type, "tags").size() == 2);
 
         // The serializer works from the metadata alone.
@@ -166,14 +167,16 @@ TEST_SUITE("Scene")
         // A layout change while the pools are empty is picked up by the next component.
         loaded.Clear();
         pool->Clear();
-        type = MakeDynamicType("Test.DynamicComponent",
-                               std::vector<DynamicFieldDesc>{Field("value", FieldKind::I32),
-                                                             Field("names", FieldKind::List, FieldKind::String),
-                                                             Field("label", FieldKind::String)});
+        type =
+            MakeDynamicType("Test.DynamicComponent",
+                            std::vector<DynamicFieldDesc>{Field("value", FieldKind::I32),
+                                                          Field("names", FieldKind::List, FieldKind::String),
+                                                          Field("label", FieldKind::String)});
         type.id = TypeId::FromName("Test.DynamicComponent");
         void* data = scene.AddComponent(entities[0], type.id);
         At<std::vector<std::string>>(data, type, "names").push_back("ok");
-        CHECK(At<std::vector<std::string>>(scene.FindPool(type.id)->GetRaw(entities[0]), type, "names").size() == 1);
+        CHECK(At<std::vector<std::string>>(scene.FindPool(type.id)->GetRaw(entities[0]), type, "names")
+                  .size() == 1);
         ComponentRegistry::Global().Remove(type.id);
         CHECK(ComponentRegistry::Global().Find(type.id) == nullptr);
     }

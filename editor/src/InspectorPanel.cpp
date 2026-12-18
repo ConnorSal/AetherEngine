@@ -65,6 +65,11 @@ const refl::TypeRegistry& Registry()
 
 std::string PrettyName(std::string_view name)
 {
+    // Script components are named by their C# full name ("HelloScripts.Rotator"): show the class name.
+    if (const usize dot = name.rfind('.'); dot != std::string_view::npos && dot + 1 < name.size())
+    {
+        name = name.substr(dot + 1);
+    }
     std::string result;
     result.reserve(name.size() + 4);
     for (usize i = 0; i < name.size(); ++i)
@@ -98,6 +103,12 @@ struct InspectorPanel::FieldContext
 
 InspectorPanel::~InspectorPanel()
 {
+    ReleaseScratch();
+}
+
+void InspectorPanel::OnTypesChanging()
+{
+    CommitEdit();
     ReleaseScratch();
 }
 

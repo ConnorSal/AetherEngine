@@ -13,6 +13,11 @@
 
 struct ImGuiContext;
 
+namespace aether
+{
+class ScriptEngine;
+}
+
 namespace aether::editor
 {
 
@@ -52,6 +57,9 @@ private:
     ImGuiPlatform m_imguiPlatform;
     ImGuiRenderer m_imguiRenderer;
     std::unique_ptr<Editor> m_editor;
+#if defined(AETHER_HAS_SCRIPTING)
+    std::unique_ptr<ScriptEngine> m_scripts; // C# scripts: edited here, not run (Play mode is milestone 10)
+#endif
 
     bool m_frameStarted = false;
     f64 m_titleTimer = 0.0;

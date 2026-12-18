@@ -1,9 +1,8 @@
-#include <aether/scripting/ScriptEngine.h>
-
 #include <aether/core/Log.h>
 #include <aether/reflection/DynamicType.h>
 #include <aether/reflection/Serialize.h>
 #include <aether/scene/SceneSerializer.h>
+#include <aether/scripting/ScriptEngine.h>
 
 #include "DotNetHost.h"
 #include "Interop.h"
@@ -61,9 +60,9 @@ struct ScriptEngine::Impl
         refl::TypeId id;
         u32 componentIndex = 0;
         std::string assembly;
-        refl::TypeInfo layout;         // a copy of the registered TypeInfo; `defaults` is laid out by it
+        refl::TypeInfo layout; // a copy of the registered TypeInfo; `defaults` is laid out by it
         refl::TypeInfo* registered = nullptr;
-        refl::TypeInstance defaults;   // the C# field initializers' values
+        refl::TypeInstance defaults; // the C# field initializers' values
     };
 
     struct Instance
@@ -84,8 +83,8 @@ struct ScriptEngine::Impl
     NativeApi native{};
 
     std::vector<std::unique_ptr<TypeRecord>> types;
-    std::vector<AssemblyFile> loaded;   // the files the loaded assemblies came from
-    std::vector<AssemblyFile> pending;  // a change seen on the last poll, waiting to settle
+    std::vector<AssemblyFile> loaded;       // the files the loaded assemblies came from
+    std::vector<AssemblyFile> pending;      // a change seen on the last poll, waiting to settle
     std::vector<std::string> assemblyNames; // file names, by assembly index of the current load
     f64 pollTimer = 0.0;
     u32 reloadCount = 0;
@@ -143,7 +142,8 @@ struct ScriptEngine::Impl
         return files;
     }
 
-    // Instances ----------------------------------------------------------------------------------------------
+    // Instances
+    // ----------------------------------------------------------------------------------------------
 
     void CreateInstance(Entity entity, TypeRecord& type)
     {
@@ -258,7 +258,8 @@ struct ScriptEngine::Impl
         managed.update(dt);
     }
 
-    // Script components across reloads ------------------------------------------------------------------------
+    // Script components across reloads
+    // ------------------------------------------------------------------------
 
     // Moves every script component of the scene into the object's "unknown components", where the scene
     // keeps (and saves) data of types it does not know, and empties the pools.
@@ -281,7 +282,8 @@ struct ScriptEngine::Impl
                 {
                     unknown = *existing;
                 }
-                unknown.Set(type->name, refl::SerializeObject(pool->GetType(), pool->GetRaw(entity), context));
+                unknown.Set(type->name,
+                            refl::SerializeObject(pool->GetType(), pool->GetRaw(entity), context));
                 target.SetUnknownComponents(entity, std::move(unknown));
             }
             pool->Clear();
@@ -336,9 +338,40 @@ struct ScriptEngine::Impl
                 target.SetUnknownComponents(entity, std::move(remaining));
             }
         }
+        // Fields the scripts no longer have are expected after an edit: one line per type, each field once.
+        std::vector<std::pair<std::string, std::vector<std::string>>> dropped;
         for (const std::string& warning : warnings)
         {
-            AE_LOG_WARN(kLog, "Script fields: {}", warning);
+            const usize marker = warning.find(": unknown field '");
+            if (marker == std::string::npos)
+            {
+                AE_LOG_WARN(kLog, "Script fields: {}", warning);
+                continue;
+            }
+            const std::string type = warning.substr(0, marker);
+            const usize start = marker + std::string_view(": unknown field '").size();
+            const std::string field = warning.substr(start, warning.find('\'', start) - start);
+            auto it = std::find_if(dropped.begin(), dropped.end(),
+                                   [&](const auto& entry) { return entry.first == type; });
+            if (it == dropped.end())
+            {
+                dropped.push_back({type, {}});
+                it = dropped.end() - 1;
+            }
+            if (std::find(it->second.begin(), it->second.end(), field) == it->second.end())
+            {
+                it->second.push_back(field);
+            }
+        }
+        for (const auto& [type, fields] : dropped)
+        {
+            std::string list;
+            for (const std::string& field : fields)
+            {
+                list += list.empty() ? field : ", " + field;
+            }
+            AE_LOG_WARN(kLog, "{}: dropped the saved values of fields the script no longer has: {}", type,
+                        list);
         }
         if (restored > 0)
         {
@@ -346,7 +379,8 @@ struct ScriptEngine::Impl
         }
     }
 
-    // Loading and unloading ----------------------------------------------------------------------------------
+    // Loading and unloading
+    // ----------------------------------------------------------------------------------
 
     void UnloadAssemblies()
     {
@@ -464,8 +498,8 @@ struct ScriptEngine::Impl
         }
         else
         {
-            AE_LOG_INFO(kLog, "{} {} script types from {} of {} assemblies", reloading ? "Reloaded" : "Loaded",
-                        types.size(), count, blobs.size());
+            AE_LOG_INFO(kLog, "{} {} script types from {} of {} assemblies",
+                        reloading ? "Reloaded" : "Loaded", types.size(), count, blobs.size());
         }
         return true;
     }
@@ -529,7 +563,8 @@ Entity ToEntity(u32 value)
 
 void ApiLog(i32 level, const char* text, i32 length)
 {
-    const LogLevel logLevel = static_cast<LogLevel>(std::clamp<i32>(level, 0, static_cast<i32>(LogLevel::Fatal)));
+    const LogLevel logLevel =
+        static_cast<LogLevel>(std::clamp<i32>(level, 0, static_cast<i32>(LogLevel::Fatal)));
     log::WriteRaw(logLevel, "Script", View(text, length), std::source_location::current());
 }
 
@@ -608,7 +643,8 @@ i32 ApiRegisterEnum(const ManagedEnumDesc* desc)
     info.isSigned = desc->isSigned != 0;
     for (i32 i = 0; i < desc->count; ++i)
     {
-        info.values.push_back({std::string(View(desc->valueNames[i], desc->valueNameLengths[i])), desc->values[i]});
+        info.values.push_back(
+            {std::string(View(desc->valueNames[i], desc->valueNameLengths[i])), desc->values[i]});
     }
     if (info.name.empty())
     {
@@ -633,7 +669,8 @@ i32 ApiRegisterScriptType(const ManagedTypeDesc* desc, u32* outOffsets, void** o
     }
     refl::TypeRegistry& registry = refl::TypeRegistry::Global();
     const refl::TypeId id = refl::TypeId::FromName(name);
-    if (const refl::TypeInfo* existing = registry.Find(id); existing && existing->origin == refl::TypeOrigin::Native)
+    if (const refl::TypeInfo* existing = registry.Find(id);
+        existing && existing->origin == refl::TypeOrigin::Native)
     {
         return static_cast<i32>(RegisterStatus::NameTaken);
     }
@@ -800,8 +837,9 @@ void* ApiTransformGet(u32 entity)
 void ApiTransformGetWorldMatrix(u32 entity, f32* columnMajor16)
 {
     Scene* scene = SceneForApi("Transform.WorldMatrix");
-    const Mat4 matrix = scene && scene->IsAlive(ToEntity(entity)) ? scene->ComputeWorldMatrix(ToEntity(entity))
-                                                                    : Mat4::Identity();
+    const Mat4 matrix = scene && scene->IsAlive(ToEntity(entity))
+                            ? scene->ComputeWorldMatrix(ToEntity(entity))
+                            : Mat4::Identity();
     static_assert(sizeof(Mat4) == sizeof(f32) * 16);
     std::memcpy(columnMajor16, &matrix, sizeof(Mat4));
 }
@@ -954,7 +992,8 @@ bool ScriptEngine::Initialize(const ScriptEngineDesc& desc)
     if (!entry.initialized)
     {
         entry.initialized = true;
-        const auto initialize = reinterpret_cast<InitializeFn>(DotNetHost::Get().GetFunction(kHostType, "Initialize"));
+        const auto initialize =
+            reinterpret_cast<InitializeFn>(DotNetHost::Get().GetFunction(kHostType, "Initialize"));
         if (initialize)
         {
             entry.native = MakeNativeApi();
@@ -962,14 +1001,16 @@ bool ScriptEngine::Initialize(const ScriptEngineDesc& desc)
             entry.result = initialize(&entry.native, &entry.api);
             if (entry.result != 0)
             {
-                AE_LOG_ERROR(kLog, "The C# engine API did not start (error {}; see the messages above)", entry.result);
+                AE_LOG_ERROR(kLog, "The C# engine API did not start (error {}; see the messages above)",
+                             entry.result);
             }
             else if (entry.api.size != sizeof(ManagedApi) || entry.api.version != kInteropVersion)
             {
-                AE_LOG_ERROR(kLog,
-                             "The C# engine API does not match this engine build (binding table {} bytes, "
-                             "version {}; expected {} bytes, version {}). Rebuild the AetherScriptingApi target.",
-                             entry.api.size, entry.api.version, sizeof(ManagedApi), kInteropVersion);
+                AE_LOG_ERROR(
+                    kLog,
+                    "The C# engine API does not match this engine build (binding table {} bytes, "
+                    "version {}; expected {} bytes, version {}). Rebuild the AetherScriptingApi target.",
+                    entry.api.size, entry.api.version, sizeof(ManagedApi), kInteropVersion);
                 entry.result = -2;
             }
         }

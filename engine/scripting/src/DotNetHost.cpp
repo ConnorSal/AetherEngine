@@ -9,15 +9,15 @@
 #include <string>
 
 #if defined(_WIN32)
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <Windows.h>
+#    ifndef WIN32_LEAN_AND_MEAN
+#        define WIN32_LEAN_AND_MEAN
+#    endif
+#    ifndef NOMINMAX
+#        define NOMINMAX
+#    endif
+#    include <Windows.h>
 #else
-#include <dlfcn.h>
+#    include <dlfcn.h>
 #endif
 
 namespace aether::scripting
@@ -37,7 +37,8 @@ CharString ToCharString(std::string_view text)
     {
         return {};
     }
-    const int length = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+    const int length =
+        MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
     CharString result(static_cast<usize>(length), L'\0');
     MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), length);
     return result;
@@ -132,7 +133,8 @@ bool DotNetHost::Start(const fs::Path& managedDirectory)
         {
             return true;
         }
-        AE_LOG_WARN(kLog, "The .NET runtime is already running with the engine API from '{}'; '{}' is ignored",
+        AE_LOG_WARN(kLog,
+                    "The .NET runtime is already running with the engine API from '{}'; '{}' is ignored",
                     m_managedDirectory.string(), managedDirectory.string());
         return true;
     }
@@ -181,7 +183,8 @@ bool DotNetHost::Start(const fs::Path& managedDirectory)
     const auto close = reinterpret_cast<hostfxr_close_fn>(FindSymbol(hostfxr, "hostfxr_close"));
     if (!initialize || !getDelegate || !close)
     {
-        AE_LOG_ERROR(kLog, "hostfxr at '{}' is missing the hosting functions (too old?)", FromCharString(buffer));
+        AE_LOG_ERROR(kLog, "hostfxr at '{}' is missing the hosting functions (too old?)",
+                     FromCharString(buffer));
         m_failed = true;
         return false;
     }
@@ -226,7 +229,8 @@ bool DotNetHost::Start(const fs::Path& managedDirectory)
         reinterpret_cast<load_assembly_fn>(loadAssembly)(assemblyPath.c_str(), nullptr, nullptr);
     if (assemblyResult != 0)
     {
-        AE_LOG_ERROR(kLog, "Could not load '{}' (0x{:08x})", assembly.string(), static_cast<u32>(assemblyResult));
+        AE_LOG_ERROR(kLog, "Could not load '{}' (0x{:08x})", assembly.string(),
+                     static_cast<u32>(assemblyResult));
         m_failed = true;
         return false;
     }

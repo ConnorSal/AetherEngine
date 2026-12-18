@@ -4,6 +4,9 @@
 #include <aether/math/Common.h>
 
 #include "Panels.h"
+#if defined(AETHER_HAS_SCRIPTING)
+#    include <aether/scripting/ScriptEngine.h>
+#endif
 #include <imgui_internal.h> // DockBuilder
 
 #include <format>
@@ -264,6 +267,7 @@ void Editor::DrawMainMenu()
         item("2D Sprite", CreateKind::Sprite);
         ImGui::EndMenu();
     }
+    DrawScriptsMenu();
     if (ImGui::BeginMenu("Window"))
     {
         if (ImGui::MenuItem("Reset Layout"))
@@ -292,6 +296,49 @@ void Editor::DrawMainMenu()
     ImGui::EndMainMenuBar();
 }
 
+void Editor::DrawScriptsMenu()
+{
+    if (!ImGui::BeginMenu("Scripts"))
+    {
+        return;
+    }
+#if defined(AETHER_HAS_SCRIPTING)
+    ScriptEngine* scripts = m_services.scripts;
+    if (!scripts || !scripts->IsInitialized())
+    {
+        ImGui::TextDisabled("C# scripting did not start; the Console says why.");
+        ImGui::EndMenu();
+        return;
+    }
+    if (ImGui::MenuItem("Reload Scripts", "Ctrl+R"))
+    {
+        scripts->ReloadAll();
+    }
+    ImGui::Separator();
+    const std::vector<ScriptTypeInfo> types = scripts->GetScriptTypes();
+    ImGui::TextDisabled("%u script components from %u assemblies", static_cast<u32>(types.size()),
+                        scripts->GetAssemblyCount());
+    for (const ScriptTypeInfo& type : types)
+    {
+        ImGui::TextDisabled("  %s  (%s)", type.name.c_str(), type.assembly.c_str());
+    }
+    ImGui::Separator();
+    ImGui::TextDisabled("Folder: %s", scripts->GetScriptsDirectory().string().c_str());
+    ImGui::TextDisabled("Run 'dotnet build' on a script project: the editor reloads it.");
+#else
+    ImGui::TextDisabled("This build has no C# scripting (AETHER_BUILD_SCRIPTING is OFF).");
+#endif
+    ImGui::EndMenu();
+}
+
+void Editor::OnScriptsReloading()
+{
+    if (m_inspector)
+    {
+        m_inspector->OnTypesChanging();
+    }
+}
+
 void Editor::HandleShortcuts()
 {
     const ImGuiInputFlags global = ImGuiInputFlags_RouteGlobal;
@@ -304,6 +351,13 @@ void Editor::HandleShortcuts()
     {
         Redo();
     }
+#if defined(AETHER_HAS_SCRIPTING)
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_R, global) && m_services.scripts &&
+        m_services.scripts->IsInitialized())
+    {
+        m_services.scripts->ReloadAll();
+    }
+#endif
     if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, global))
     {
         Save();
@@ -398,6 +452,7 @@ void Editor::DrawHelpPopup()
         {"F2", "Rename"},
         {"Ctrl+N / Ctrl+O / Ctrl+S", "New / Open / Save scene"},
         {"Drag in the Hierarchy", "Re-parent or reorder"},
+        {"Ctrl+R", "Reload C# scripts (they also reload by themselves after dotnet build)"},
     };
     if (ImGui::BeginTable("controls", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV))
     {

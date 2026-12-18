@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The HelloScripts sample's C# scripts. 'dotnet build' writes HelloScripts.dll into <build>/bin/Scripts,
+       where the sample and the editor load it, and reload it while they run. -->
+  <Import Project="../../../scripting/Aether.Scripts.props" />
+  <PropertyGroup>
+    <AssemblyName>HelloScripts</AssemblyName>
+    <RootNamespace>HelloScripts</RootNamespace>
+  </PropertyGroup>
+</Project>

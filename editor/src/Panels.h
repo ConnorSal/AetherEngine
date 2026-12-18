@@ -65,6 +65,9 @@ public:
     void Draw();
     // Records the edit in progress (if any) as one undo step.
     void CommitEdit();
+    // Script types are about to change layout (hot reload): finish the edit and drop copies of component
+    // data.
+    void OnTypesChanging();
 
 private:
     struct FieldContext;

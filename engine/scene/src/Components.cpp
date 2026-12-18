@@ -77,7 +77,8 @@ const ComponentType* ComponentRegistry::Find(refl::TypeId id) const
     return it != m_types.end() ? &it->second : nullptr;
 }
 
-// DynamicComponentPool ---------------------------------------------------------------------------------------
+// DynamicComponentPool
+// ---------------------------------------------------------------------------------------
 
 DynamicComponentPool::~DynamicComponentPool()
 {
@@ -115,8 +116,8 @@ void DynamicComponentPool::Grow()
         }
     }
     const u32 capacity = std::max<u32>(m_capacity * 2, 8);
-    u8* data = static_cast<u8*>(::operator new(static_cast<usize>(capacity) * m_stride,
-                                               std::align_val_t(m_alignment)));
+    u8* data = static_cast<u8*>(
+        ::operator new(static_cast<usize>(capacity) * m_stride, std::align_val_t(m_alignment)));
     for (u32 i = 0; i < Size(); ++i)
     {
         void* from = m_data + static_cast<usize>(i) * m_stride;

@@ -261,7 +261,8 @@ bool IsDynamicKindSupported(FieldKind kind, bool asListElement)
     }
 }
 
-TypeInfo MakeDynamicType(std::string_view name, std::span<const DynamicFieldDesc> fields, std::string* skipped)
+TypeInfo MakeDynamicType(std::string_view name, std::span<const DynamicFieldDesc> fields,
+                         std::string* skipped)
 {
     TypeInfo info;
     info.name = std::string(name);

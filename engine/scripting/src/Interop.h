@@ -65,8 +65,8 @@ struct AssemblyImage
 enum class RegisterStatus : i32
 {
     Ok = 0,
-    NameTaken = 1,      // a built-in component has this name
-    Duplicate = 2,      // another script assembly already defines this type
+    NameTaken = 1, // a built-in component has this name
+    Duplicate = 2, // another script assembly already defines this type
     InvalidName = 3,
 };
 
