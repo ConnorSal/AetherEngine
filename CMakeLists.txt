@@ -26,6 +26,10 @@ include(AetherFormat)
 include(AetherShaders)
 if(AETHER_BUILD_SCRIPTING)
     include(AetherDotNet)
+else()
+    # A build folder configured before milestone 5 keeps the old default (OFF) in its cache.
+    message(STATUS "C# scripting is OFF (AETHER_BUILD_SCRIPTING). To turn it on, configure with "
+        "-DAETHER_BUILD_SCRIPTING=ON or delete the build folder and configure again.")
 endif()
 
 if(NOT WIN32)
