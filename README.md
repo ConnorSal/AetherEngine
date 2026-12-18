@@ -31,7 +31,15 @@ automatically on the first configure.
 
 ## Build and run
 
-From a **Developer PowerShell** for VS 2026 or VS 2022, in the repository root:
+From an **x64** Developer PowerShell, in the repository root. The Developer PowerShell shortcut opens in
+32-bit (x86) mode, which this project rejects, so switch it to x64 first (adjust `18` to `2022` for VS 2022):
+
+```powershell
+& "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64
+cd <path to AetherEngine>
+```
+
+The "x64 Native Tools Command Prompt for VS" from the Start menu also works. Then:
 
 ```powershell
 cmake --preset windows-dev          # configure (first run installs vcpkg packages, a few minutes)

@@ -5,12 +5,13 @@
     {
       "name": "windows-base",
       "hidden": true,
-      "description": "MSVC x64 with Ninja and vcpkg manifest mode. Run from a VS 2022 or VS 2026 Developer prompt, or let VS / VS Code pick up the MSVC environment.",
+      "description": "MSVC x64 with Ninja and vcpkg manifest mode. Run from an x64 Developer PowerShell or the x64 Native Tools prompt (VS 2022 or VS 2026), or let VS / VS Code pick up the MSVC environment.",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "installDir": "${sourceDir}/install/${presetName}",
       "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
       "architecture": { "value": "x64", "strategy": "external" },
+      "toolset": { "value": "host=x64", "strategy": "external" },
       "cacheVariables": {
         "CMAKE_CXX_COMPILER": "cl.exe",
         "VCPKG_TARGET_TRIPLET": "x64-windows"
@@ -44,6 +45,7 @@
       "inherits": "windows-base",
       "generator": "Visual Studio 18 2026",
       "architecture": { "value": "x64", "strategy": "set" },
+      "toolset": { "value": "host=x64", "strategy": "set" },
       "cacheVariables": { "CMAKE_CXX_COMPILER": null }
     },
     {
@@ -52,6 +54,7 @@
       "inherits": "windows-base",
       "generator": "Visual Studio 17 2022",
       "architecture": { "value": "x64", "strategy": "set" },
+      "toolset": { "value": "host=x64", "strategy": "set" },
       "cacheVariables": { "CMAKE_CXX_COMPILER": null }
     }
   ],

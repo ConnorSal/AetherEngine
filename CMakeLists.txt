@@ -8,6 +8,14 @@ project(AetherEngine
     DESCRIPTION "2D and 3D game engine with a C++20 core, an ImGui editor and C# scripting"
     LANGUAGES CXX)
 
+if(WIN32 AND NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR
+        "AetherEngine builds for x64 only, but CMake picked a 32-bit compiler:\n  ${CMAKE_CXX_COMPILER}\n"
+        "The Developer PowerShell starts in x86 mode by default. Open an x64 one instead, for example:\n"
+        "  & \"$ENV{VSINSTALLDIR}Common7\\Tools\\Launch-VsDevShell.ps1\" -Arch amd64 -HostArch amd64\n"
+        "or use the 'x64 Native Tools Command Prompt'. Then delete the build folder and configure again.")
+endif()
+
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 include(AetherOptions)
