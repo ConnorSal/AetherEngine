@@ -1,9 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The C# engine API that game scripts reference. Hosted in CoreCLR by the engine (milestone 5). -->
+  <!-- The C# engine API that game scripts reference, and the managed half of the binding layer. The engine
+       hosts it in CoreCLR through nethost/hostfxr and loads it into the default AssemblyLoadContext; game
+       script assemblies get collectible load contexts of their own (see Interop/ScriptRuntime.cs). -->
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <RootNamespace>AetherEngine</RootNamespace>
     <AssemblyName>AetherEngine.Scripting</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Writes AetherEngine.Scripting.runtimeconfig.json, which hostfxr reads to start .NET 10. -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+    <RollForward>LatestMinor</RollForward>
   </PropertyGroup>
 </Project>

@@ -157,4 +157,35 @@ private:
     std::vector<T> m_components;
 };
 
+// A pool for a component type known only through its TypeInfo (C# script components): the components are
+// packed in one buffer, `size` bytes apart, and constructed, copied and destroyed through the TypeInfo.
+//
+// The layout of a run-time type can change when scripts reload. The pool must be empty when that happens
+// (the scripting layer saves the components, clears the pool and loads them back); it picks up the new size
+// with its next component.
+class DynamicComponentPool final : public IComponentPool
+{
+public:
+    using IComponentPool::GetRaw;
+    using IComponentPool::IComponentPool;
+    ~DynamicComponentPool() override;
+
+    void* AddDefault(Entity entity) override;
+    bool Remove(Entity entity) override;
+    void* GetRaw(Entity entity) override;
+    void Clear() override;
+
+    // The component at a position in pool order (the same order as Entities()).
+    void* At(u32 denseIndex) { return m_data + static_cast<usize>(denseIndex) * m_stride; }
+
+private:
+    void Grow();
+    void Free();
+
+    u8* m_data = nullptr;
+    u32 m_capacity = 0;
+    u32 m_stride = 0;
+    u32 m_alignment = 1;
+};
+
 } // namespace aether

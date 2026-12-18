@@ -3,9 +3,11 @@
 #include <aether/scene/Components.h>
 #include <aether/scene/Entity.h>
 
+#include <algorithm>
 #include <atomic>
 #include <format>
 #include <mutex>
+#include <new>
 #include <random>
 
 namespace aether
@@ -59,10 +61,126 @@ const ComponentType& ComponentRegistry::Add(const ComponentType& type)
     return slot;
 }
 
+bool ComponentRegistry::Remove(refl::TypeId id)
+{
+    return m_types.erase(id) > 0;
+}
+
+std::unique_ptr<IComponentPool> ComponentRegistry::CreateDynamicPool(const refl::TypeInfo& info)
+{
+    return std::make_unique<DynamicComponentPool>(info);
+}
+
 const ComponentType* ComponentRegistry::Find(refl::TypeId id) const
 {
     const auto it = m_types.find(id);
     return it != m_types.end() ? &it->second : nullptr;
+}
+
+// DynamicComponentPool ---------------------------------------------------------------------------------------
+
+DynamicComponentPool::~DynamicComponentPool()
+{
+    Clear();
+    Free();
+}
+
+void DynamicComponentPool::Free()
+{
+    if (m_data)
+    {
+        ::operator delete(m_data, std::align_val_t(m_alignment));
+    }
+    m_data = nullptr;
+    m_capacity = 0;
+}
+
+void DynamicComponentPool::Grow()
+{
+    const refl::TypeInfo& type = GetType();
+    if (Empty())
+    {
+        // Pick up the type's current layout (it may have changed while the pool was empty).
+        const u32 alignment = std::max<u32>(type.alignment, 1);
+        const u32 stride = (std::max<u32>(type.size, 1) + alignment - 1) / alignment * alignment;
+        if (stride != m_stride || alignment != m_alignment)
+        {
+            Free();
+            m_stride = stride;
+            m_alignment = alignment;
+        }
+        if (m_capacity > 0)
+        {
+            return;
+        }
+    }
+    const u32 capacity = std::max<u32>(m_capacity * 2, 8);
+    u8* data = static_cast<u8*>(::operator new(static_cast<usize>(capacity) * m_stride,
+                                               std::align_val_t(m_alignment)));
+    for (u32 i = 0; i < Size(); ++i)
+    {
+        void* from = m_data + static_cast<usize>(i) * m_stride;
+        void* to = data + static_cast<usize>(i) * m_stride;
+        type.Construct(to);
+        type.Copy(to, from);
+        type.Destruct(from);
+    }
+    if (m_data)
+    {
+        ::operator delete(m_data, std::align_val_t(m_alignment));
+    }
+    m_data = data;
+    m_capacity = capacity;
+}
+
+void* DynamicComponentPool::AddDefault(Entity entity)
+{
+    if (void* existing = GetRaw(entity))
+    {
+        return existing;
+    }
+    if (Empty() || Size() == m_capacity)
+    {
+        Grow();
+    }
+    const u32 index = InsertEntity(entity);
+    void* component = At(index);
+    GetType().Construct(component);
+    return component;
+}
+
+bool DynamicComponentPool::Remove(Entity entity)
+{
+    const u32 index = DenseIndex(entity);
+    if (index == kNone)
+    {
+        return false;
+    }
+    const refl::TypeInfo& type = GetType();
+    const u32 last = Size() - 1;
+    if (index != last)
+    {
+        type.Copy(At(index), At(last));
+    }
+    type.Destruct(At(last));
+    EraseEntity(index);
+    return true;
+}
+
+void* DynamicComponentPool::GetRaw(Entity entity)
+{
+    const u32 index = DenseIndex(entity);
+    return index != kNone ? At(index) : nullptr;
+}
+
+void DynamicComponentPool::Clear()
+{
+    const refl::TypeInfo& type = GetType();
+    for (u32 i = 0; i < Size(); ++i)
+    {
+        type.Destruct(At(i));
+    }
+    ClearEntities();
 }
 
 void RegisterSceneTypes()

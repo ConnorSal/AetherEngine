@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Version 1 of the scripts the scripting tests load. v2 has the same assembly name with changed scripts,
+       to test hot reload. -->
+  <Import Project="../../../../scripting/Aether.Scripts.props" />
+  <PropertyGroup>
+    <AssemblyName>TestScripts</AssemblyName>
+    <RootNamespace>TestScripts</RootNamespace>
+  </PropertyGroup>
+</Project>

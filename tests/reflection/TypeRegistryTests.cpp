@@ -139,14 +139,14 @@ TEST_SUITE("Reflection")
         RegisterTestTypes(types);
         const TypeInfo* info = types.Get<Inner>();
         alignas(Inner) unsigned char storage[sizeof(Inner)];
-        info->construct(storage);
+        info->Construct(storage);
         Inner* inner = reinterpret_cast<Inner*>(storage);
         CHECK(inner->label == "inner");
         Inner other;
         other.label = "copied";
-        info->copy(storage, &other);
+        info->Copy(storage, &other);
         CHECK(inner->label == "copied");
-        info->destruct(storage);
+        info->Destruct(storage);
     }
 
     TEST_CASE("Run-time registration, as the C# layer will do it")

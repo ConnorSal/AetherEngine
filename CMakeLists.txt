@@ -24,6 +24,9 @@ include(AetherCompilerOptions)
 include(AetherTargets)
 include(AetherFormat)
 include(AetherShaders)
+if(AETHER_BUILD_SCRIPTING)
+    include(AetherDotNet)
+endif()
 
 if(NOT WIN32)
     message(WARNING
@@ -42,6 +45,11 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 
+# The C# engine API first: the native script host and every program that runs scripts depend on it.
+if(AETHER_BUILD_SCRIPTING)
+    add_subdirectory(scripting)
+endif()
+
 add_subdirectory(engine)
 
 # The tests need the editor's core library even when the editor executable is switched off.
@@ -51,10 +59,6 @@ endif()
 
 if(AETHER_BUILD_SAMPLES)
     add_subdirectory(samples)
-endif()
-
-if(AETHER_BUILD_SCRIPTING)
-    add_subdirectory(scripting)
 endif()
 
 if(AETHER_BUILD_TESTS)

@@ -1,0 +1,41 @@
+<Project>
+  <!--
+    Shared settings for game script projects. A script project needs only:
+
+      <Project Sdk="Microsoft.NET.Sdk">
+        <Import Project="path/to/AetherEngine/scripting/Aether.Scripts.props" />
+      </Project>
+
+    'dotnet build' then compiles it against the engine API in the engine's build folder and writes the
+    assembly into <build>/bin/Scripts, where the editor and the player load it (and hot reload it while they
+    run). The build folder defaults to build/windows-debug; pass -p:AetherBinDir=<build>/bin/ for another one.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <!-- A plugin assembly: NuGet dependencies are copied next to it. -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AetherBinDir Condition="'$(AetherBinDir)' == ''">$(MSBuildThisFileDirectory)../build/windows-debug/bin/</AetherBinDir>
+    <AetherBinDir>$([MSBuild]::EnsureTrailingSlash('$(AetherBinDir)'))</AetherBinDir>
+    <AetherScriptsOutput Condition="'$(AetherScriptsOutput)' == ''">$(AetherBinDir)Scripts/</AetherScriptsOutput>
+    <OutDir>$([MSBuild]::EnsureTrailingSlash('$(AetherScriptsOutput)'))</OutDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Compile against the engine API the engine loads; do not copy it (the engine provides it). -->
+    <Reference Include="AetherEngine.Scripting">
+      <HintPath>$(AetherBinDir)managed/AetherEngine.Scripting.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="AetherCheckEngineApi" BeforeTargets="ResolveAssemblyReferences"
+          Condition="!Exists('$(AetherBinDir)managed/AetherEngine.Scripting.dll')">
+    <Error Text="AetherEngine.Scripting.dll was not found in $(AetherBinDir)managed/. Build the engine first (cmake --build --preset windows-debug), or point -p:AetherBinDir= at your build's bin folder." />
+  </Target>
+</Project>
