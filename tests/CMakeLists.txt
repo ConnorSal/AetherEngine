@@ -1,19 +1,32 @@
 find_package(doctest CONFIG REQUIRED)
 include(doctest) # doctest_discover_tests, shipped with doctest's CMake package
 
+set(AETHER_TEST_SOURCES
+    TestMain.cpp
+    core/AssertTests.cpp
+    core/HandleTests.cpp
+    core/LogTests.cpp
+    core/MathTests.cpp
+    platform/ClockTests.cpp
+    platform/FileSystemTests.cpp
+    runtime/CommandLineTests.cpp)
+if(WIN32)
+    list(APPEND AETHER_TEST_SOURCES
+        gpu/RendererGpuTests.cpp
+        render/FakeDevice.h
+        render/MeshTests.cpp
+        render/RenderGraphTests.cpp
+        rhi/RhiTypesTests.cpp
+        runtime/RendererCommandLineTests.cpp)
+endif()
+
 aether_add_executable(AetherTests
     FOLDER "Tests"
-    SOURCES
-        TestMain.cpp
-        core/AssertTests.cpp
-        core/LogTests.cpp
-        core/MathTests.cpp
-        platform/ClockTests.cpp
-        platform/FileSystemTests.cpp
-        runtime/CommandLineTests.cpp
+    SOURCES ${AETHER_TEST_SOURCES}
     DEPS
         Aether::Engine
         doctest::doctest)
 
-# One CTest entry per test case, so 'ctest -R Mat4' and IDE test explorers work.
+# One CTest entry per test case, so 'ctest -R Mat4' and IDE test explorers work. Each entry is labelled with
+# its suite; the 'gpu' suite renders on the WARP software rasterizer, so it needs no graphics card.
 doctest_discover_tests(AetherTests ADD_LABELS 1)

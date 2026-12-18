@@ -1,4 +1,4 @@
-# AetherEditor. Milestone 1 is an empty shell window; Dear ImGui panels arrive in milestone 4.
+# AetherEditor. A window cleared by the renderer for now; Dear ImGui panels arrive in milestone 4.
 aether_add_executable(AetherEditor
     FOLDER "Editor"
     SOURCES

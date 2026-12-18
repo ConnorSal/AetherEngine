@@ -5,7 +5,9 @@
 #       <module>/include/aether/<module>/ and are included as <aether/<module>/Header.h>.
 #
 #   aether_add_executable(<Name> SOURCES ... [DEPS ...] [FOLDER <ide folder>])
-#       Executable that copies its runtime DLLs next to itself after each build.
+#       Executable that copies its runtime DLLs next to itself after each build. When the renderer is part
+#       of the build it also gets the D3D12 Agility SDK runtime (in a D3D12\ subfolder) and the compiled
+#       shaders (in shaders\).
 
 function(aether_configure_target target folder)
     aether_set_compile_options(${target})
@@ -37,6 +39,16 @@ function(aether_copy_runtime_dlls target)
     endif()
 endfunction()
 
+# Every executable lands in the same folder, so the shared runtime files (shaders, the D3D12 Agility SDK in
+# D3D12\) are produced there once by their own targets; executables only depend on them.
+function(aether_use_render_runtime target)
+    foreach(dependency AetherShaders AetherD3D12Runtime)
+        if(TARGET ${dependency})
+            add_dependencies(${target} ${dependency})
+        endif()
+    endforeach()
+endfunction()
+
 function(aether_add_executable name)
     cmake_parse_arguments(ARG "" "FOLDER" "SOURCES;DEPS" ${ARGN})
     add_executable(${name} ${ARG_SOURCES})
@@ -46,6 +58,7 @@ function(aether_add_executable name)
     endif()
     aether_configure_target(${name} "${ARG_FOLDER}")
     aether_copy_runtime_dlls(${name})
+    aether_use_render_runtime(${name})
     if(MSVC)
         set_target_properties(${name} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${name}>")
     endif()

@@ -5,13 +5,19 @@
 namespace aether::editor
 {
 
-EditorApp::EditorApp(ApplicationDesc desc)
+EditorApp::EditorApp(ApplicationDesc desc, render::RendererDesc rendererDesc)
     : Application(std::move(desc))
+    , m_rendererDesc(std::move(rendererDesc))
 {
 }
 
 bool EditorApp::OnInit()
 {
+    if (!m_renderer.Initialize(&GetWindow(), m_rendererDesc))
+    {
+        AE_LOG_ERROR("Editor", "Could not start the renderer");
+        return false;
+    }
     AE_LOG_INFO("Editor",
                 "Editor shell ready. Panels (Hierarchy, Inspector, Scene view) come in milestone 4");
     return true;
@@ -31,8 +37,23 @@ void EditorApp::OnUpdate(f64 dt)
     }
 }
 
+void EditorApp::OnRender()
+{
+    // Nothing to draw yet: the renderer clears the window. The Scene and Game views arrive in milestone 4.
+    m_renderer.RenderFrame();
+}
+
+void EditorApp::OnEvent(const Event& event)
+{
+    if (event.type == EventType::WindowPixelSizeChanged)
+    {
+        m_renderer.Resize(event.width, event.height);
+    }
+}
+
 void EditorApp::OnShutdown()
 {
+    m_renderer.Shutdown();
     AE_LOG_INFO("Editor", "Editor closing");
 }
 

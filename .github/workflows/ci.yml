@@ -8,7 +8,7 @@ on:
 jobs:
   windows:
     name: Windows x64 (${{ matrix.preset }})
-    runs-on: windows-2022
+    runs-on: windows-2025
     strategy:
       fail-fast: false
       matrix:
@@ -35,8 +35,20 @@ jobs:
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
 
+      - name: Get WARP
+        # The 'gpu' tests render on WARP, the software rasterizer. Use the current one from NuGet, placed next
+        # to the test executable. (Windows Server 2022's D3D12 runtime stops at shader model 6.5 and refuses
+        # the Agility SDK, hence the Server 2025 runner.)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Direct3D.WARP -OutFile "$env:RUNNER_TEMP/warp.zip"
+          Expand-Archive "$env:RUNNER_TEMP/warp.zip" "$env:RUNNER_TEMP/warp"
+          $dll = Get-ChildItem "$env:RUNNER_TEMP/warp" -Recurse -Filter d3d10warp.dll | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1
+          Write-Host "Using $($dll.FullName)"
+          Copy-Item $dll.FullName "build/${{ matrix.preset }}/bin/"
+
       - name: Test
-        # The window smoke test is skipped on CI runners.
+        # The window smoke tests are skipped on CI runners (no display, no GPU).
         run: ctest --preset ${{ matrix.preset }} --label-exclude smoke
 
   format:

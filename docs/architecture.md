@@ -20,7 +20,10 @@ Each layer calls only the layer below it.
 |---------------------|---------------------|-------------------------------|-----------|
 | `Aether::Core`      | `engine/core`       | standard library only         | 1         |
 | `Aether::Platform`  | `engine/platform`   | Core, SDL3 (private)          | 1         |
-| `Aether::Runtime`   | `engine/runtime`    | Core, Platform                | 1         |
+| `Aether::Rhi`       | `engine/rhi`        | Core, D3D12 (private)         | 2         |
+| `Aether::Render`    | `engine/render`     | Core, Platform, Rhi           | 2         |
+| `Aether::Runtime`   | `engine/runtime`    | Core, Platform, Render        | 1         |
+| `HelloRender`       | `samples/`          | Engine                        | 2         |
 | `Aether::Engine`    | `engine/`           | umbrella over all engine libs | 1         |
 | `AetherEditor`      | `editor/`           | Engine (+ Dear ImGui, M4)     | 1         |
 | `HelloWindow`       | `samples/`          | Engine                        | 1         |
@@ -28,7 +31,7 @@ Each layer calls only the layer below it.
 | `AetherScripting`   | `scripting/`        | .NET 10 SDK (`dotnet build`)  | 1 (stub)  |
 
 Modules planned for later milestones slot in as more `engine/<module>` libraries, each added with
-`aether_add_module()`: `jobs`, `reflection`, `rhi` (DX12), `render`, `scene`, `assets`, `input`, `physics`,
+`aether_add_module()`: `jobs`, `reflection`, `scene`, `assets`, `input`, `physics`,
 `audio`, `animation`, `vfx`, `ui`, `scripting` (the native host). The rule stays the same: a module may only
 link modules from a lower layer, and engine code never links editor code (spec: the player build leaves out
 all editor code).
@@ -41,7 +44,7 @@ The editor, samples, scripting and tests are separate targets **(spec)**.
 **(spec: behind an interface)**. `CreatePlatform()` returns the SDL3 backend. SDL3 was picked for windows and
 the event loop because the spec already uses SDL3 for keyboard, mouse and gamepad input (milestone 7), and SDL
 input needs SDL-owned windows. SDL stays a private dependency of `Aether::Platform`; no SDL header leaks out.
-`IWindow::GetNativeHandle()` returns the `HWND` the DX12 swap chain needs in milestone 2.
+`IWindow::GetNativeHandle()` returns the `HWND` the DX12 swap chain is created on.
 
 ## Main loop
 
@@ -53,8 +56,76 @@ input needs SDL-owned windows. SDL stays a private dependency of `Aether::Platfo
 4. `OnRender()`.
 
 `FrameTiming::fixedAlpha` is the interpolation factor between fixed steps **(spec: fixed timestep with
-interpolation)**. While minimized the loop sleeps in `WaitForEvents`. Until the renderer presents with
-vsync, `ApplicationDesc::maxFps` keeps the loop from spinning a core.
+interpolation)**. While minimized the loop sleeps in `WaitForEvents`. Apps that render present with vsync,
+which paces the loop; `ApplicationDesc::maxFps` is only for apps that draw nothing (HelloWindow).
+
+## RHI (Direct3D 12)
+
+`aether::rhi` in `engine/rhi`. The public headers (`Device.h`, `RhiTypes.h`) use engine types only; D3D12 and
+DXGI headers stay in `src/d3d12`.
+
+- `IDevice` owns the adapter, the direct queue, the descriptor heaps and every resource. Resources are
+  generation-checked handles (`BufferHandle`, `TextureHandle`, `PipelineHandle`, see `aether/core/Handle.h`).
+  `Destroy` is deferred until the GPU has finished the frames that could still use the resource.
+- Frames: `BeginFrame()` waits for the frame slot from two frames ago (`kMaxFramesInFlight` = 2) and returns
+  the `ICommandList`; `EndFrame(swapChain)` submits and presents.
+- **Bindless**: one root signature for every pipeline. b0 = 16 dwords of push constants, b1 and b2 = root
+  constant buffers, s0..s3 = static samplers (linear/point x wrap/clamp). Every buffer and texture view lives
+  in one shader-visible heap and shaders reach it with `ResourceDescriptorHeap[index]` (shader model 6.6).
+  There are no input layouts: vertex shaders pull vertices from structured buffers.
+- Dynamic data (per-draw constants, sprite instances) comes from a per-frame upload ring
+  (`SetDynamicConstants`, `AllocateDynamic`), so a frame allocates no GPU memory.
+- The device tracks each texture's state; `TextureBarrier(texture, state)` only emits a transition when the
+  state changes. Buffers rely on D3D12's implicit promotion and decay.
+- Requirements: feature level 12_0, shader model 6.6 and resource binding tier 3 (any DX12 GPU from about
+  2016 on, with a current driver). The D3D12 **Agility SDK** runtime is copied to `<exe>/D3D12/` and loaded at run
+  time through `ID3D12SDKConfiguration1::CreateDeviceFactory`, so the same runtime and debug layer are used on
+  every Windows version that accepts it; elsewhere (Windows Server, old Windows 10) the OS runtime is used. `--warp` selects the software rasterizer.
+- Debug layer and GPU-based validation are on by default in Debug builds (`--d3d-debug`, `--gpu-validation`,
+  `--no-d3d-debug` override). Validation messages are forwarded to the log under the `D3D12` category.
+
+## Shaders
+
+HLSL in `engine/render/shaders`, compiled at build time by `dxc` (vcpkg `directx-dxc`) with HLSL 2021 and
+shader model 6.6, warnings as errors. Each `<Name>.hlsl` has `VSMain` and `PSMain` and becomes
+`<exe>/shaders/<Name>.vs.cso` and `<Name>.ps.cso` (`aether_add_shaders` in `cmake/AetherShaders.cmake`).
+Debug builds embed debug info for PIX and RenderDoc. `Common.hlsli` declares the root signature's samplers.
+C++ mirrors of shader structs sit next to their use in `Renderer.cpp` with `static_assert`ed sizes.
+
+## Render graph
+
+`aether::render::RenderGraph`, rebuilt every frame:
+
+1. Declare textures: `CreateTexture` (transient, lives only this frame) or `ImportTexture` (a back buffer or
+   any persistent texture, with its state at frame start and the state it must end in).
+2. `AddPass(name, setup, execute)`: `setup` declares accesses (`WriteColor`, `WriteDepth`, `ReadDepth`,
+   `ReadTexture`, `CopyFrom`, `CopyTo`, `SetSideEffect`); `execute` records commands later.
+3. `Compile()`: culls passes whose output nobody reads (passes writing an imported texture or with a side
+   effect are roots), derives each transient's usage flags and lifetime, lets transients with identical
+   descriptions and non-overlapping lifetimes share one physical texture, and computes every state transition.
+4. `Execute()`: takes physical textures from the `TransientTexturePool` (kept across frames, freed after a few
+   idle frames), and for each live pass issues its barriers, begins a render pass for its attachments
+   (clearing with the texture's clear value), runs `execute` and ends the pass. Imported textures finish in
+   their final state.
+
+Passes run in declaration order. Pass callbacks are stored in a per-frame `LinearAllocator`, and the graph
+keeps its vectors between frames, so a steady frame does not allocate.
+
+## Renderer
+
+`aether::render::Renderer` is the one pipeline for 2D and 3D **(spec)**. Submit with `DrawMesh(mesh, world,
+material)` and `DrawSprite(sprite)`, then `RenderFrame()` builds the graph:
+
+- **Scene**: opaque meshes into an `R16G16B16A16_FLOAT` HDR target with a `D32_FLOAT` depth buffer.
+  Metallic-roughness PBR (GGX, height-correlated Smith, Schlick), one directional light plus flat ambient.
+  Lighting proper (point and spot lights, shadows, clustered shading, IBL, bloom) is milestone 8.
+- **Sprites**: one instanced draw for all sprites, sorted by layer; each instance carries its own bindless
+  texture index, so texture changes never split the batch. Default camera: pixels, origin bottom-left, +Y up.
+- **Tonemap**: exposure, Khronos PBR Neutral (keeps colours below about 0.8 unchanged, so sprite and UI
+  colours look as authored), sRGB encode into the `R8G8B8A8_UNORM` back buffer.
+
+Without a window the renderer draws into an offscreen target; `ReadbackOutput()` returns its pixels (GPU tests).
+Meshes are generated procedurally (`MakeCube`, `MakeSphere`, `MakePlane`) until the glTF importer (M6).
 
 ## Logging
 
@@ -99,11 +170,14 @@ come later behind the same API).
 ## Dependencies
 
 vcpkg in manifest mode, pinned by the registry baseline in `vcpkg-configuration.json` (works with both a vcpkg clone and the copy bundled with Visual Studio), triplet `x64-windows` (dynamic CRT,
-DLLs copied next to each executable after build). Current: SDL3, doctest. Planned, per the spec: Dear ImGui
+DLLs copied next to each executable after build). Current: SDL3, doctest, DirectX-Headers, the D3D12 Agility
+SDK (`directx12-agility`) and DXC (`directx-dxc`, build-time only). Planned, per the spec: Dear ImGui
 (M4), cgltf, ufbx, stb (M6), Box2D v3, Jolt (M7), miniaudio (M7), and the .NET 10 `nethost` package (M5).
 
 ## Testing
 
 doctest. `tests/` mirrors the engine folders (`tests/core`, `tests/platform`, ...). Each test case is its own
 CTest entry, labelled by suite. `smoke.HelloWindow` runs the sample for 120 frames and is labelled `smoke`, so
-CI can skip it with `--label-exclude smoke`.
+CI can skip it with `--label-exclude smoke` (`smoke.HelloRender` likewise). The `gpu` suite renders offscreen
+on WARP and reads pixels back, so it runs in CI without a graphics card. Render graph tests use a recording
+fake device (`tests/render/FakeDevice.h`).
