@@ -5,6 +5,8 @@
 #include "SdlWindow.h"
 #include <SDL3/SDL.h>
 
+#include <filesystem>
+#include <memory>
 #include <string>
 
 namespace aether
@@ -41,6 +43,178 @@ void SDLCALL ForwardSdlLog(void*, int category, SDL_LogPriority priority, const 
     AE_LOG(level, "SDL", "{} (category {})", message ? message : "", category);
 }
 
+Key TranslateScancode(SDL_Scancode code)
+{
+    if (code >= SDL_SCANCODE_A && code <= SDL_SCANCODE_Z)
+    {
+        return static_cast<Key>(static_cast<int>(Key::A) + (code - SDL_SCANCODE_A));
+    }
+    if (code >= SDL_SCANCODE_1 && code <= SDL_SCANCODE_9)
+    {
+        return static_cast<Key>(static_cast<int>(Key::Num1) + (code - SDL_SCANCODE_1));
+    }
+    if (code >= SDL_SCANCODE_F1 && code <= SDL_SCANCODE_F12)
+    {
+        return static_cast<Key>(static_cast<int>(Key::F1) + (code - SDL_SCANCODE_F1));
+    }
+    if (code >= SDL_SCANCODE_KP_1 && code <= SDL_SCANCODE_KP_9)
+    {
+        return static_cast<Key>(static_cast<int>(Key::Keypad1) + (code - SDL_SCANCODE_KP_1));
+    }
+    switch (code)
+    {
+    case SDL_SCANCODE_0:
+        return Key::Num0;
+    case SDL_SCANCODE_ESCAPE:
+        return Key::Escape;
+    case SDL_SCANCODE_RETURN:
+        return Key::Enter;
+    case SDL_SCANCODE_TAB:
+        return Key::Tab;
+    case SDL_SCANCODE_BACKSPACE:
+        return Key::Backspace;
+    case SDL_SCANCODE_SPACE:
+        return Key::Space;
+    case SDL_SCANCODE_INSERT:
+        return Key::Insert;
+    case SDL_SCANCODE_DELETE:
+        return Key::Delete;
+    case SDL_SCANCODE_HOME:
+        return Key::Home;
+    case SDL_SCANCODE_END:
+        return Key::End;
+    case SDL_SCANCODE_PAGEUP:
+        return Key::PageUp;
+    case SDL_SCANCODE_PAGEDOWN:
+        return Key::PageDown;
+    case SDL_SCANCODE_LEFT:
+        return Key::Left;
+    case SDL_SCANCODE_RIGHT:
+        return Key::Right;
+    case SDL_SCANCODE_UP:
+        return Key::Up;
+    case SDL_SCANCODE_DOWN:
+        return Key::Down;
+    case SDL_SCANCODE_MINUS:
+        return Key::Minus;
+    case SDL_SCANCODE_EQUALS:
+        return Key::Equals;
+    case SDL_SCANCODE_LEFTBRACKET:
+        return Key::LeftBracket;
+    case SDL_SCANCODE_RIGHTBRACKET:
+        return Key::RightBracket;
+    case SDL_SCANCODE_BACKSLASH:
+        return Key::Backslash;
+    case SDL_SCANCODE_SEMICOLON:
+        return Key::Semicolon;
+    case SDL_SCANCODE_APOSTROPHE:
+        return Key::Apostrophe;
+    case SDL_SCANCODE_GRAVE:
+        return Key::Grave;
+    case SDL_SCANCODE_COMMA:
+        return Key::Comma;
+    case SDL_SCANCODE_PERIOD:
+        return Key::Period;
+    case SDL_SCANCODE_SLASH:
+        return Key::Slash;
+    case SDL_SCANCODE_CAPSLOCK:
+        return Key::CapsLock;
+    case SDL_SCANCODE_SCROLLLOCK:
+        return Key::ScrollLock;
+    case SDL_SCANCODE_NUMLOCKCLEAR:
+        return Key::NumLock;
+    case SDL_SCANCODE_PRINTSCREEN:
+        return Key::PrintScreen;
+    case SDL_SCANCODE_PAUSE:
+        return Key::Pause;
+    case SDL_SCANCODE_APPLICATION:
+        return Key::Menu;
+    case SDL_SCANCODE_KP_0:
+        return Key::Keypad0;
+    case SDL_SCANCODE_KP_PERIOD:
+        return Key::KeypadDecimal;
+    case SDL_SCANCODE_KP_DIVIDE:
+        return Key::KeypadDivide;
+    case SDL_SCANCODE_KP_MULTIPLY:
+        return Key::KeypadMultiply;
+    case SDL_SCANCODE_KP_MINUS:
+        return Key::KeypadMinus;
+    case SDL_SCANCODE_KP_PLUS:
+        return Key::KeypadPlus;
+    case SDL_SCANCODE_KP_ENTER:
+        return Key::KeypadEnter;
+    case SDL_SCANCODE_KP_EQUALS:
+        return Key::KeypadEquals;
+    case SDL_SCANCODE_LSHIFT:
+        return Key::LeftShift;
+    case SDL_SCANCODE_RSHIFT:
+        return Key::RightShift;
+    case SDL_SCANCODE_LCTRL:
+        return Key::LeftCtrl;
+    case SDL_SCANCODE_RCTRL:
+        return Key::RightCtrl;
+    case SDL_SCANCODE_LALT:
+        return Key::LeftAlt;
+    case SDL_SCANCODE_RALT:
+        return Key::RightAlt;
+    case SDL_SCANCODE_LGUI:
+        return Key::LeftSuper;
+    case SDL_SCANCODE_RGUI:
+        return Key::RightSuper;
+    default:
+        return Key::Unknown;
+    }
+}
+
+KeyModifiers TranslateModifiers(SDL_Keymod mod)
+{
+    KeyModifiers result = KeyModifiers::None;
+    if (mod & SDL_KMOD_SHIFT)
+    {
+        result = result | KeyModifiers::Shift;
+    }
+    if (mod & SDL_KMOD_CTRL)
+    {
+        result = result | KeyModifiers::Ctrl;
+    }
+    if (mod & SDL_KMOD_ALT)
+    {
+        result = result | KeyModifiers::Alt;
+    }
+    if (mod & SDL_KMOD_GUI)
+    {
+        result = result | KeyModifiers::Super;
+    }
+    return result;
+}
+
+MouseButton TranslateButton(Uint8 button)
+{
+    switch (button)
+    {
+    case SDL_BUTTON_LEFT:
+        return MouseButton::Left;
+    case SDL_BUTTON_RIGHT:
+        return MouseButton::Right;
+    case SDL_BUTTON_MIDDLE:
+        return MouseButton::Middle;
+    case SDL_BUTTON_X1:
+        return MouseButton::X1;
+    case SDL_BUTTON_X2:
+        return MouseButton::X2;
+    default:
+        return MouseButton::None;
+    }
+}
+
+// SDL reports mouse positions in window coordinates; the engine uses drawable pixels.
+f32 PixelDensity(SDL_WindowID windowId)
+{
+    SDL_Window* window = SDL_GetWindowFromID(windowId);
+    const float density = window ? SDL_GetWindowPixelDensity(window) : 1.0f;
+    return density > 0.0f ? density : 1.0f;
+}
+
 bool TranslateEvent(const SDL_Event& sdl, Event& out)
 {
     out = {};
@@ -74,11 +248,94 @@ bool TranslateEvent(const SDL_Event& sdl, Event& out)
     case SDL_EVENT_WINDOW_FOCUS_LOST:
         out.type = EventType::WindowFocusLost;
         break;
+    case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+        out.type = EventType::WindowMouseLeft;
+        break;
+
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+        out.type = sdl.type == SDL_EVENT_KEY_DOWN ? EventType::KeyDown : EventType::KeyUp;
+        out.window = sdl.key.windowID;
+        out.key = TranslateScancode(sdl.key.scancode);
+        out.modifiers = TranslateModifiers(sdl.key.mod);
+        out.repeat = sdl.key.repeat;
+        return true;
+    case SDL_EVENT_TEXT_INPUT:
+    {
+        out.type = EventType::TextInput;
+        out.window = sdl.text.windowID;
+        const char* text = sdl.text.text ? sdl.text.text : "";
+        usize length = 0;
+        while (text[length] != '\0' && length + 1 < Event::kMaxTextBytes)
+        {
+            out.text[length] = text[length];
+            ++length;
+        }
+        out.text[length] = '\0';
+        return true;
+    }
+    case SDL_EVENT_MOUSE_MOTION:
+    {
+        out.type = EventType::MouseMoved;
+        out.window = sdl.motion.windowID;
+        const f32 density = PixelDensity(sdl.motion.windowID);
+        out.x = sdl.motion.x * density;
+        out.y = sdl.motion.y * density;
+        return true;
+    }
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+    {
+        out.type = sdl.type == SDL_EVENT_MOUSE_BUTTON_DOWN ? EventType::MouseDown : EventType::MouseUp;
+        out.window = sdl.button.windowID;
+        const f32 density = PixelDensity(sdl.button.windowID);
+        out.x = sdl.button.x * density;
+        out.y = sdl.button.y * density;
+        out.button = TranslateButton(sdl.button.button);
+        out.clicks = sdl.button.clicks;
+        return true;
+    }
+    case SDL_EVENT_MOUSE_WHEEL:
+    {
+        out.type = EventType::MouseWheel;
+        out.window = sdl.wheel.windowID;
+        const f32 flip = sdl.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0f : 1.0f;
+        out.x = sdl.wheel.x * flip;
+        out.y = sdl.wheel.y * flip;
+        return true;
+    }
     default:
         return false;
     }
     out.window = sdl.window.windowID;
     return true;
+}
+
+// Owns everything an SDL file dialog reads until its callback runs.
+struct FileDialogRequest
+{
+    std::vector<std::string> names;
+    std::vector<std::string> patterns;
+    std::vector<SDL_DialogFileFilter> filters;
+    std::string defaultLocation;
+    FileDialogCallback callback;
+};
+
+void SDLCALL OnFileDialogDone(void* userdata, const char* const* files, int /*filter*/)
+{
+    std::unique_ptr<FileDialogRequest> request(static_cast<FileDialogRequest*>(userdata));
+    if (!files)
+    {
+        AE_LOG_ERROR(kLogCategory, "The file dialog failed: {}", SDL_GetError());
+        request->callback(std::nullopt);
+        return;
+    }
+    if (!files[0])
+    {
+        request->callback(std::nullopt); // cancelled
+        return;
+    }
+    request->callback(std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(files[0]))));
 }
 
 } // namespace
@@ -174,6 +431,43 @@ void SdlPlatform::PollEvents(std::vector<Event>& out)
 void SdlPlatform::WaitForEvents(u32 timeoutMs)
 {
     SDL_WaitEventTimeout(nullptr, static_cast<Sint32>(timeoutMs));
+}
+
+void SdlPlatform::ShowFileDialog(const FileDialogDesc& desc, FileDialogCallback callback)
+{
+    auto request = std::make_unique<FileDialogRequest>();
+    request->callback = std::move(callback);
+    request->names.reserve(desc.filters.size());
+    request->patterns.reserve(desc.filters.size());
+    for (const FileDialogFilter& filter : desc.filters)
+    {
+        request->names.push_back(filter.name);
+        request->patterns.push_back(filter.pattern);
+    }
+    for (usize i = 0; i < desc.filters.size(); ++i)
+    {
+        request->filters.push_back({request->names[i].c_str(), request->patterns[i].c_str()});
+    }
+    const std::u8string location = desc.defaultLocation.u8string();
+    request->defaultLocation.assign(location.begin(), location.end());
+
+    SDL_Window* parent = desc.parent ? static_cast<SdlWindow*>(desc.parent)->GetSdlWindow() : nullptr;
+    const SDL_DialogFileFilter* filters = request->filters.empty() ? nullptr : request->filters.data();
+    const int filterCount = static_cast<int>(request->filters.size());
+    const char* defaultLocation =
+        request->defaultLocation.empty() ? nullptr : request->defaultLocation.c_str();
+
+    // SDL owns the request until the callback runs, which deletes it.
+    FileDialogRequest* userdata = request.release();
+    if (desc.kind == FileDialogKind::Save)
+    {
+        SDL_ShowSaveFileDialog(&OnFileDialogDone, userdata, parent, filters, filterCount, defaultLocation);
+    }
+    else
+    {
+        SDL_ShowOpenFileDialog(&OnFileDialogDone, userdata, parent, filters, filterCount, defaultLocation,
+                               false);
+    }
 }
 
 std::unique_ptr<IPlatform> CreatePlatform()

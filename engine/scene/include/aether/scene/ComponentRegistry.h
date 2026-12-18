@@ -65,6 +65,16 @@ public:
         return Find(refl::TypeId::FromName(name));
     }
 
+    // Calls fn(const ComponentType&) for every registered type, in no particular order.
+    template<typename Fn>
+    void ForEach(Fn&& fn) const
+    {
+        for (const auto& [id, type] : m_types)
+        {
+            fn(type);
+        }
+    }
+
 private:
     std::unordered_map<refl::TypeId, ComponentType> m_types;
 };

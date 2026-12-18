@@ -20,14 +20,35 @@ SceneRenderer::SceneRenderer(render::Renderer& renderer)
 
 void SceneRenderer::RegisterBuiltinMeshes()
 {
-    RegisterMesh("builtin/Cube", m_renderer.CreateMesh(render::MakeCube(1.0f), "builtin/Cube"));
-    RegisterMesh("builtin/Sphere", m_renderer.CreateMesh(render::MakeSphere(0.5f, 48, 24), "builtin/Sphere"));
-    RegisterMesh("builtin/Plane", m_renderer.CreateMesh(render::MakePlane(1.0f), "builtin/Plane"));
+    const auto add = [this](std::string_view id, const render::MeshData& data)
+    { RegisterMesh(id, m_renderer.CreateMesh(data, id), render::ComputeBounds(data)); };
+    add("builtin/Cube", render::MakeCube(1.0f));
+    add("builtin/Sphere", render::MakeSphere(0.5f, 48, 24));
+    add("builtin/Plane", render::MakePlane(1.0f));
 }
 
-void SceneRenderer::RegisterMesh(std::string_view assetId, render::MeshHandle mesh)
+void SceneRenderer::RegisterMesh(std::string_view assetId, render::MeshHandle mesh,
+                                 std::optional<render::MeshBounds> bounds)
 {
-    m_meshes[std::string(assetId)] = mesh;
+    m_meshes[std::string(assetId)] = {mesh, bounds};
+}
+
+std::optional<render::MeshBounds> SceneRenderer::FindMeshBounds(const AssetRef& asset) const
+{
+    const auto it = m_meshes.find(std::string_view(asset.id));
+    return it != m_meshes.end() ? it->second.bounds : std::nullopt;
+}
+
+std::vector<std::string> SceneRenderer::GetMeshIds() const
+{
+    std::vector<std::string> ids;
+    ids.reserve(m_meshes.size());
+    for (const auto& [id, entry] : m_meshes)
+    {
+        ids.push_back(id);
+    }
+    std::sort(ids.begin(), ids.end());
+    return ids;
 }
 
 void SceneRenderer::RegisterTexture(std::string_view assetId, rhi::TextureHandle texture)
@@ -54,7 +75,7 @@ render::MeshHandle SceneRenderer::FindMesh(const AssetRef& asset)
         }
         return {};
     }
-    return it->second;
+    return it->second.mesh;
 }
 
 rhi::TextureHandle SceneRenderer::FindTexture(const AssetRef& asset)
@@ -72,7 +93,7 @@ rhi::TextureHandle SceneRenderer::FindTexture(const AssetRef& asset)
     return it->second;
 }
 
-void SceneRenderer::Submit(Scene& scene)
+void SceneRenderer::Submit(Scene& scene, const render::Camera* cameraOverride)
 {
     m_stats = {};
     scene.UpdateWorldTransforms();
@@ -96,8 +117,8 @@ void SceneRenderer::Submit(Scene& scene)
         Quat rotation;
         Vec3 scale;
         Decompose(scene.GetWorldMatrix(cameraEntity), position, rotation, scale);
-        const f32 aspect = static_cast<f32>(m_renderer.GetOutputWidth()) /
-                           static_cast<f32>(std::max(m_renderer.GetOutputHeight(), 1u));
+        const f32 aspect = static_cast<f32>(m_renderer.GetViewWidth()) /
+                           static_cast<f32>(std::max(m_renderer.GetViewHeight(), 1u));
         render::Camera view;
         view.view = Inverse(Mat4::TRS(position, rotation, Vec3::One())); // scale never distorts the view
         view.position = position;
@@ -116,6 +137,10 @@ void SceneRenderer::Submit(Scene& scene)
         m_renderer.SetCamera(view);
         m_renderer.SetClearColor(camera->clearColor);
         m_stats.hasCamera = true;
+    }
+    if (cameraOverride)
+    {
+        m_renderer.SetCamera(*cameraOverride);
     }
 
     // The sun: the first directional light, shining along its -Z axis.

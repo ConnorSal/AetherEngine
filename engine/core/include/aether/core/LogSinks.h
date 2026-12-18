@@ -58,12 +58,16 @@ public:
     // Copies the entries, oldest first. Safe to call from any thread.
     std::vector<Entry> Snapshot() const;
     void Clear();
+    // Goes up by one for every message written and on Clear(), so readers can tell when to take a new
+    // snapshot.
+    u64 GetChangeCount() const;
 
 private:
     mutable std::mutex m_mutex;
     std::vector<Entry> m_entries;
     usize m_next = 0;
     usize m_count = 0;
+    u64 m_changes = 0;
 };
 
 // Formats a message the way the console and file sinks do, without colour. Returns the length written.

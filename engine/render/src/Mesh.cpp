@@ -100,4 +100,19 @@ MeshData MakePlane(f32 size)
     return mesh;
 }
 
+MeshBounds ComputeBounds(const MeshData& mesh)
+{
+    if (mesh.vertices.empty())
+    {
+        return {};
+    }
+    MeshBounds bounds{mesh.vertices[0].position, mesh.vertices[0].position};
+    for (const MeshVertex& vertex : mesh.vertices)
+    {
+        bounds.min = Min(bounds.min, vertex.position);
+        bounds.max = Max(bounds.max, vertex.position);
+    }
+    return bounds;
+}
+
 } // namespace aether::render

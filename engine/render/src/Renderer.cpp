@@ -229,6 +229,8 @@ void Renderer::Shutdown()
     m_meshes = {};
     m_transientPool.reset();
     m_swapChain.reset();
+    m_overlay = nullptr;
+    m_viewTarget = {};
     m_device->Destroy(m_offscreenTarget);
     m_device->Destroy(m_readbackBuffer);
     m_device->Destroy(m_whiteTexture);
@@ -355,9 +357,57 @@ void Renderer::SetSpriteCamera(const Mat4& viewProjection)
 
 void Renderer::ResetSpriteCamera()
 {
-    m_spriteViewProjection = Mat4::Orthographic(0.0f, static_cast<f32>(GetOutputWidth()), 0.0f,
-                                                static_cast<f32>(GetOutputHeight()), -1.0f, 1.0f);
     m_customSpriteCamera = false;
+}
+
+Mat4 Renderer::GetSpriteViewProjection() const
+{
+    if (m_customSpriteCamera)
+    {
+        return m_spriteViewProjection;
+    }
+    return Mat4::Orthographic(0.0f, static_cast<f32>(GetViewWidth()), 0.0f, static_cast<f32>(GetViewHeight()),
+                              -1.0f, 1.0f);
+}
+
+rhi::TextureHandle Renderer::CreateRenderTarget(u32 width, u32 height, std::string_view debugName)
+{
+    rhi::TextureDesc desc;
+    desc.width = std::max(width, 1u);
+    desc.height = std::max(height, 1u);
+    desc.format = kOutputFormat;
+    desc.usage = rhi::TextureUsage::RenderTarget | rhi::TextureUsage::ShaderResource;
+    desc.debugName = debugName;
+    return m_device->CreateTexture(desc);
+}
+
+void Renderer::SetViewTarget(rhi::TextureHandle target)
+{
+    m_viewTarget = target;
+}
+
+u32 Renderer::GetViewWidth() const
+{
+    if (m_viewTarget && m_device)
+    {
+        if (const rhi::TextureDesc* desc = m_device->GetTextureDesc(m_viewTarget))
+        {
+            return desc->width;
+        }
+    }
+    return GetOutputWidth();
+}
+
+u32 Renderer::GetViewHeight() const
+{
+    if (m_viewTarget && m_device)
+    {
+        if (const rhi::TextureDesc* desc = m_device->GetTextureDesc(m_viewTarget))
+        {
+            return desc->height;
+        }
+    }
+    return GetOutputHeight();
 }
 
 void Renderer::DrawMesh(MeshHandle mesh, const Mat4& world, const Material& material)
@@ -410,15 +460,30 @@ void Renderer::RenderFrame()
 void Renderer::BuildGraph(rhi::TextureHandle output, rhi::ResourceState outputInitial,
                           rhi::ResourceState outputFinal)
 {
-    const u32 width = GetOutputWidth();
-    const u32 height = GetOutputHeight();
-
     RGTextureDesc outputDesc;
-    outputDesc.width = width;
-    outputDesc.height = height;
+    outputDesc.width = GetOutputWidth();
+    outputDesc.height = GetOutputHeight();
     outputDesc.format = kOutputFormat;
+    outputDesc.clearValue.color = {0.0f, 0.0f, 0.0f, 1.0f};
     const RGTexture backBuffer =
         m_graph.ImportTexture("Output", output, outputDesc, outputInitial, outputFinal);
+
+    // The scene goes into the view target when there is one (the editor's Scene view), else the output.
+    const bool hasViewTarget = m_viewTarget && m_device->GetTextureDesc(m_viewTarget) != nullptr;
+    RGTexture sceneOutput = backBuffer;
+    if (hasViewTarget)
+    {
+        const rhi::TextureDesc* viewDesc = m_device->GetTextureDesc(m_viewTarget);
+        RGTextureDesc targetDesc;
+        targetDesc.width = viewDesc->width;
+        targetDesc.height = viewDesc->height;
+        targetDesc.format = viewDesc->format;
+        sceneOutput =
+            m_graph.ImportTexture("View", m_viewTarget, targetDesc, rhi::ResourceState::ShaderResource,
+                                  rhi::ResourceState::ShaderResource);
+    }
+    const u32 width = m_graph.GetTextureDesc(sceneOutput).width;
+    const u32 height = m_graph.GetTextureDesc(sceneOutput).height;
 
     RGTextureDesc sceneDesc;
     sceneDesc.width = width;
@@ -456,9 +521,30 @@ void Renderer::BuildGraph(rhi::TextureHandle output, rhi::ResourceState outputIn
         [&](RenderGraphBuilder& builder)
         {
             builder.ReadTexture(sceneColor);
-            builder.WriteColor(backBuffer, rhi::LoadOp::DontCare);
+            builder.WriteColor(sceneOutput, rhi::LoadOp::DontCare);
         },
         [this, sceneColor](RenderPassContext& context) { RecordTonemap(context, sceneColor); });
+
+    if (m_overlay || hasViewTarget)
+    {
+        m_graph.AddPass(
+            "Overlay",
+            [&](RenderGraphBuilder& builder)
+            {
+                if (hasViewTarget)
+                {
+                    builder.ReadTexture(sceneOutput); // the overlay shows it (the editor's Scene view)
+                }
+                builder.WriteColor(backBuffer, hasViewTarget ? rhi::LoadOp::Clear : rhi::LoadOp::Load);
+            },
+            [this, outputDesc](RenderPassContext& context)
+            {
+                if (m_overlay)
+                {
+                    m_overlay->RecordOverlay(context, outputDesc.width, outputDesc.height);
+                }
+            });
+    }
 }
 
 void Renderer::RecordScene(RenderPassContext& context)
@@ -535,7 +621,7 @@ void Renderer::RecordSprites(RenderPassContext& context)
     rhi::ICommandList& cmd = context.cmd;
     cmd.SetPipeline(m_spritePipeline);
     cmd.PushConstants(SpritePush{allocation.bufferIndex, allocation.offset});
-    cmd.SetDynamicConstants(0, m_spriteViewProjection);
+    cmd.SetDynamicConstants(0, GetSpriteViewProjection());
     cmd.Draw(6, static_cast<u32>(m_sprites.size()));
     m_stats.sprites = static_cast<u32>(m_sprites.size());
 }

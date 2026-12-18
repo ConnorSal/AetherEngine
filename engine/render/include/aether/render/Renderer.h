@@ -72,6 +72,16 @@ struct RendererDesc
     f32 exposure = 1.0f;
 };
 
+// Draws on top of the finished frame, in the back buffer (or the offscreen output), after tonemapping. The
+// editor draws its whole user interface this way. The render pass is already begun on the output, with the
+// viewport covering it; the output is in R8G8B8A8_UNORM and holds sRGB-encoded colours.
+class IRenderOverlay
+{
+public:
+    virtual ~IRenderOverlay() = default;
+    virtual void RecordOverlay(RenderPassContext& context, u32 outputWidth, u32 outputHeight) = 0;
+};
+
 struct RendererStats
 {
     u32 meshDraws = 0;
@@ -108,8 +118,24 @@ public:
                                      std::string_view debugName = {});
     void DestroyTexture(rhi::TextureHandle texture);
 
+    // A texture the scene can be rendered into (SetViewTarget) and that shaders can then sample, such as the
+    // editor's Scene view. R8G8B8A8_UNORM with sRGB-encoded colours, like the back buffer.
+    rhi::TextureHandle CreateRenderTarget(u32 width, u32 height, std::string_view debugName = {});
+    // Renders the scene (meshes, sprites, tonemap) into `target` instead of the output, from the next
+    // RenderFrame() on; null renders into the output again. The output then only gets the overlay. The
+    // target is left in the ShaderResource state after each frame.
+    void SetViewTarget(rhi::TextureHandle target);
+    rhi::TextureHandle GetViewTarget() const { return m_viewTarget; }
+    // Size of what the scene is rendered into: the view target, or the output.
+    u32 GetViewWidth() const;
+    u32 GetViewHeight() const;
+
+    // Draws after the scene each frame (null: none). Not owned.
+    void SetOverlay(IRenderOverlay* overlay) { m_overlay = overlay; }
+
     void SetCamera(const Camera& camera) { m_camera = camera; }
-    // Overrides the default pixel-space sprite camera. Reset with ResetSpriteCamera().
+    // Overrides the default pixel-space sprite camera (pixels of the view, origin bottom-left). Reset with
+    // ResetSpriteCamera().
     void SetSpriteCamera(const Mat4& viewProjection);
     void ResetSpriteCamera();
     void SetLight(const DirectionalLight& light) { m_light = light; }
@@ -149,6 +175,7 @@ private:
     bool CreatePipelines();
     void BuildGraph(rhi::TextureHandle output, rhi::ResourceState outputInitial,
                     rhi::ResourceState outputFinal);
+    Mat4 GetSpriteViewProjection() const;
     void RecordScene(RenderPassContext& context);
     void RecordSprites(RenderPassContext& context);
     void RecordTonemap(RenderPassContext& context, RGTexture sceneColor);
@@ -160,6 +187,8 @@ private:
     RenderGraph m_graph;
 
     rhi::TextureHandle m_offscreenTarget;
+    rhi::TextureHandle m_viewTarget;
+    IRenderOverlay* m_overlay = nullptr;
     rhi::BufferHandle m_readbackBuffer;
 
     rhi::PipelineHandle m_meshPipeline;

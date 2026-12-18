@@ -1,45 +1,179 @@
 #include "EditorApp.h"
 
-#include <format>
+#include <aether/platform/FileSystem.h>
+#include <aether/scene/Components.h>
+
+#include <imgui.h>
+
+#include <algorithm>
 
 namespace aether::editor
 {
+namespace
+{
 
-EditorApp::EditorApp(ApplicationDesc desc, render::RendererDesc rendererDesc)
+constexpr std::string_view kLog = "Editor";
+
+} // namespace
+
+EditorApp::EditorApp(ApplicationDesc desc, EditorAppDesc editorDesc)
     : Application(std::move(desc))
-    , m_rendererDesc(std::move(rendererDesc))
+    , m_editorDesc(std::move(editorDesc))
 {
 }
 
+EditorApp::~EditorApp() = default;
+
 bool EditorApp::OnInit()
 {
-    if (!m_renderer.Initialize(&GetWindow(), m_rendererDesc))
+    // The Console panel shows what the engine logs from here on.
+    m_logSink = std::make_shared<RingBufferLogSink>(4096);
+    log::AddSink(m_logSink);
+
+    RegisterSceneTypes();
+
+    if (!m_renderer.Initialize(&GetWindow(), m_editorDesc.renderer))
     {
-        AE_LOG_ERROR("Editor", "Could not start the renderer");
+        AE_LOG_ERROR(kLog, "Could not start the renderer (see the messages above)");
         return false;
     }
-    AE_LOG_INFO("Editor",
-                "Editor shell ready. Panels (Hierarchy, Inspector, Scene view) come in milestone 4");
+    m_sceneRenderer = std::make_unique<SceneRenderer>(m_renderer);
+    m_sceneRenderer->RegisterBuiltinMeshes();
+
+    IMGUI_CHECKVERSION();
+    m_imgui = ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
+    io.ConfigWindowsMoveFromTitleBarOnly = true;
+    // The panel layout is kept next to the executable. ImGui keeps the pointer, so the string must live on.
+    m_iniPath = (fs::GetExecutableDirectory() / "AetherEditor.ini").string();
+    io.IniFilename = m_iniPath.c_str();
+    if (m_editorDesc.resetLayout)
+    {
+        io.IniFilename = nullptr; // start from the default layout and save nothing until the next start
+    }
+
+    const f32 scale = std::clamp(GetWindow().GetDisplayScale(), 1.0f, 4.0f);
+    SetupImGuiStyle(scale);
+    LoadFonts(scale);
+
+    m_imguiPlatform.Initialize(GetWindow());
+    if (!m_imguiRenderer.Initialize(m_renderer, m_editorDesc.renderer.shaderDirectory))
+    {
+        AE_LOG_ERROR(kLog, "Could not start the ImGui renderer (are ImGui.vs.cso and ImGui.ps.cso in the "
+                           "shaders folder?)");
+        return false;
+    }
+    m_renderer.SetOverlay(&m_imguiRenderer);
+
+    EditorServices services;
+    services.platform = &GetPlatform();
+    services.window = &GetWindow();
+    services.renderer = &m_renderer;
+    services.sceneRenderer = m_sceneRenderer.get();
+    services.log = m_logSink;
+    services.defaultSceneFolder = fs::GetExecutableDirectory() / "Scenes";
+    m_editor = std::make_unique<Editor>(std::move(services));
+    if (io.IniFilename && !fs::Exists(fs::Path(m_iniPath)))
+    {
+        AE_LOG_INFO(kLog, "First start: using the default panel layout");
+    }
+
+    if (!m_editorDesc.scenePath.empty())
+    {
+        m_editor->OpenScene(m_editorDesc.scenePath);
+    }
+
+    AE_LOG_INFO(kLog, "Editor ready. Press F1 for the controls");
     return true;
+}
+
+void EditorApp::SetupImGuiStyle(f32 scale)
+{
+    ImGui::StyleColorsDark();
+    ImGuiStyle& style = ImGui::GetStyle();
+    style.WindowRounding = 4.0f;
+    style.FrameRounding = 3.0f;
+    style.GrabRounding = 3.0f;
+    style.TabRounding = 3.0f;
+    style.PopupRounding = 3.0f;
+    style.ScrollbarRounding = 3.0f;
+    style.WindowPadding = {8.0f, 8.0f};
+    style.FramePadding = {6.0f, 4.0f};
+    style.ItemSpacing = {8.0f, 5.0f};
+    style.IndentSpacing = 16.0f;
+    style.WindowMenuButtonPosition = ImGuiDir_None;
+
+    ImVec4* colors = style.Colors;
+    colors[ImGuiCol_WindowBg] = {0.13f, 0.14f, 0.16f, 1.0f};
+    colors[ImGuiCol_ChildBg] = {0.11f, 0.12f, 0.14f, 1.0f};
+    colors[ImGuiCol_PopupBg] = {0.12f, 0.13f, 0.15f, 0.98f};
+    colors[ImGuiCol_MenuBarBg] = {0.10f, 0.11f, 0.12f, 1.0f};
+    colors[ImGuiCol_TitleBg] = {0.10f, 0.11f, 0.12f, 1.0f};
+    colors[ImGuiCol_TitleBgActive] = {0.12f, 0.13f, 0.15f, 1.0f};
+    colors[ImGuiCol_FrameBg] = {0.20f, 0.21f, 0.24f, 1.0f};
+    colors[ImGuiCol_FrameBgHovered] = {0.26f, 0.28f, 0.32f, 1.0f};
+    colors[ImGuiCol_FrameBgActive] = {0.30f, 0.33f, 0.38f, 1.0f};
+    colors[ImGuiCol_Header] = {0.22f, 0.35f, 0.55f, 0.65f};
+    colors[ImGuiCol_HeaderHovered] = {0.26f, 0.42f, 0.65f, 0.80f};
+    colors[ImGuiCol_HeaderActive] = {0.28f, 0.46f, 0.72f, 1.0f};
+    colors[ImGuiCol_Tab] = {0.15f, 0.16f, 0.18f, 1.0f};
+    colors[ImGuiCol_TabHovered] = {0.28f, 0.44f, 0.68f, 1.0f};
+    colors[ImGuiCol_TabSelected] = {0.20f, 0.30f, 0.46f, 1.0f};
+    colors[ImGuiCol_TabDimmed] = {0.12f, 0.13f, 0.15f, 1.0f};
+    colors[ImGuiCol_TabDimmedSelected] = {0.17f, 0.21f, 0.28f, 1.0f};
+
+    style.ScaleAllSizes(scale);
+    style.FontScaleDpi = scale;
+}
+
+void EditorApp::LoadFonts(f32 /*scale*/)
+{
+    ImGuiIO& io = ImGui::GetIO();
+    // Segoe UI is on every Windows install; fall back to ImGui's built-in font elsewhere. Fonts are
+    // rasterized on demand at the size in use (FontScaleDpi applies the display scale).
+    const fs::Path segoe = "C:/Windows/Fonts/segoeui.ttf";
+    ImFont* font = nullptr;
+    if (fs::Exists(segoe))
+    {
+        font = io.Fonts->AddFontFromFileTTF(segoe.string().c_str(), 16.0f);
+    }
+    if (!font)
+    {
+        io.Fonts->AddFontDefault();
+    }
 }
 
 void EditorApp::OnUpdate(f64 dt)
 {
-    // Show the frame rate in the title until the editor has a status bar.
+    m_imguiPlatform.NewFrame(dt);
+    ImGui::NewFrame();
+    m_editor->DrawUi(dt);
+    ImGui::Render();
+    m_imguiRenderer.Prepare(ImGui::GetDrawData());
+    m_editor->SubmitScene();
+    m_frameStarted = true;
+
     m_titleTimer += dt;
-    ++m_framesSinceTitle;
-    if (m_titleTimer >= 0.5)
+    if (m_titleTimer >= 0.25)
     {
-        const f64 fps = static_cast<f64>(m_framesSinceTitle) / m_titleTimer;
-        GetWindow().SetTitle(std::format("AetherEditor - {:.0f} FPS", fps));
         m_titleTimer = 0.0;
-        m_framesSinceTitle = 0;
+        GetWindow().SetTitle(m_editor->GetTitle());
+    }
+
+    if (m_editor->WantsToQuit())
+    {
+        RequestQuit();
     }
 }
 
 void EditorApp::OnRender()
 {
-    // Nothing to draw yet: the renderer clears the window. The Scene and Game views arrive in milestone 4.
+    if (!m_frameStarted)
+    {
+        return;
+    }
+    m_frameStarted = false;
     m_renderer.RenderFrame();
 }
 
@@ -49,12 +183,45 @@ void EditorApp::OnEvent(const Event& event)
     {
         m_renderer.Resize(event.width, event.height);
     }
+    if (m_imgui)
+    {
+        m_imguiPlatform.ProcessEvent(event);
+    }
+}
+
+void EditorApp::OnCloseRequested()
+{
+    // Asks about unsaved changes first; the answer arrives on a later frame through WantsToQuit().
+    if (!m_editor || m_editor->RequestQuit())
+    {
+        RequestQuit();
+    }
 }
 
 void EditorApp::OnShutdown()
 {
+    m_editor.reset();
+    m_renderer.SetOverlay(nullptr);
+    if (m_imgui)
+    {
+        // Saves the layout, then lets the backends free the font atlas while the renderer still exists.
+        if (ImGui::GetIO().IniFilename)
+        {
+            ImGui::SaveIniSettingsToDisk(ImGui::GetIO().IniFilename);
+        }
+        m_imguiRenderer.Shutdown();
+        m_imguiPlatform.Shutdown();
+        ImGui::DestroyContext(m_imgui);
+        m_imgui = nullptr;
+    }
+    m_sceneRenderer.reset();
     m_renderer.Shutdown();
-    AE_LOG_INFO("Editor", "Editor closing");
+    if (m_logSink)
+    {
+        log::RemoveSink(m_logSink.get());
+        m_logSink.reset();
+    }
+    AE_LOG_INFO(kLog, "Editor closing");
 }
 
 } // namespace aether::editor
