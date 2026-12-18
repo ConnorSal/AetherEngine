@@ -98,7 +98,7 @@ come later behind the same API).
 
 ## Dependencies
 
-vcpkg in manifest mode, pinned by `builtin-baseline` in `vcpkg.json`, triplet `x64-windows` (dynamic CRT,
+vcpkg in manifest mode, pinned by the registry baseline in `vcpkg-configuration.json` (works with both a vcpkg clone and the copy bundled with Visual Studio), triplet `x64-windows` (dynamic CRT,
 DLLs copied next to each executable after build). Current: SDL3, doctest. Planned, per the spec: Dear ImGui
 (M4), cgltf, ufbx, stb (M6), Box2D v3, Jolt (M7), miniaudio (M7), and the .NET 10 `nethost` package (M5).
 

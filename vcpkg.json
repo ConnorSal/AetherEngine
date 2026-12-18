@@ -4,15 +4,18 @@
   "version-semver": "0.1.0",
   "description": "AetherEngine: 2D and 3D game engine with a C++20 core, an ImGui editor and C# scripting",
   "supports": "windows & x64",
-  "builtin-baseline": "2f5a750a236d056eac8007ccf8a4bf30b016e80c",
   "dependencies": [
     "sdl3"
   ],
-  "default-features": [ "tests" ],
+  "default-features": [
+    "tests"
+  ],
   "features": {
     "tests": {
       "description": "Unit tests",
-      "dependencies": [ "doctest" ]
+      "dependencies": [
+        "doctest"
+      ]
     }
   }
 }

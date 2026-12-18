@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Get vcpkg
-        # A fresh clone, so the builtin-baseline in vcpkg.json is always present.
+        # A fresh clone of the vcpkg tool; the registry baseline comes from vcpkg-configuration.json.
         shell: pwsh
         run: |
           git clone https://github.com/microsoft/vcpkg "$env:RUNNER_TEMP/vcpkg"

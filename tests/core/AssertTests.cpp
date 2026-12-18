@@ -39,7 +39,7 @@ TEST_SUITE("Assert")
     TEST_CASE("Failing asserts reach the handler when asserts are enabled")
     {
         ScopedHandler handler;
-        const int value = 3;
+        int value = 3; // not const: MSVC warns (C4127) on constant assert conditions
         AE_ASSERT(value == 3);
         AE_ASSERT(value == 4);
         AE_ASSERT_MSG(value > 10, "value was {}", value);

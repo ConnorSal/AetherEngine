@@ -5,7 +5,7 @@
     {
       "name": "windows-base",
       "hidden": true,
-      "description": "MSVC x64 with Ninja and vcpkg manifest mode. Run from a VS 2022 Developer prompt, or let VS / VS Code pick up the MSVC environment.",
+      "description": "MSVC x64 with Ninja and vcpkg manifest mode. Run from a VS 2022 or VS 2026 Developer prompt, or let VS / VS Code pick up the MSVC environment.",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "installDir": "${sourceDir}/install/${presetName}",
@@ -39,6 +39,14 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
+      "name": "windows-vs2026",
+      "displayName": "Windows x64 Visual Studio 2026 solution (multi-config, needs CMake 4.2+)",
+      "inherits": "windows-base",
+      "generator": "Visual Studio 18 2026",
+      "architecture": { "value": "x64", "strategy": "set" },
+      "cacheVariables": { "CMAKE_CXX_COMPILER": null }
+    },
+    {
       "name": "windows-vs2022",
       "displayName": "Windows x64 Visual Studio 2022 solution (multi-config)",
       "inherits": "windows-base",
@@ -51,6 +59,7 @@
     { "name": "windows-debug", "configurePreset": "windows-debug" },
     { "name": "windows-dev", "configurePreset": "windows-dev" },
     { "name": "windows-release", "configurePreset": "windows-release" },
+    { "name": "windows-vs2026-debug", "configurePreset": "windows-vs2026", "configuration": "Debug" },
     { "name": "windows-vs2022-debug", "configurePreset": "windows-vs2022", "configuration": "Debug" }
   ],
   "testPresets": [

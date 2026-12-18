@@ -10,10 +10,12 @@ See [docs/architecture.md](docs/architecture.md) for the layout, the layering ru
 ## Requirements
 
 - Windows 10 or 11, x64
-- Visual Studio 2022 17.10 or newer with the "Desktop development with C++" workload
-  (MSVC v143, CMake 3.28+, Ninja, and clang-format from the "C++ Clang tools" component)
-- [vcpkg](https://github.com/microsoft/vcpkg), with `VCPKG_ROOT` pointing at it. The copy that ships with
-  Visual Studio works: run `vcpkg integrate install` once, or set `VCPKG_ROOT` yourself.
+- Visual Studio 2026, or Visual Studio 2022 17.10 or newer, with the "Desktop development with C++" workload
+  (MSVC, CMake 3.28+, Ninja, the "vcpkg package manager" component, and clang-format from the
+  "C++ Clang tools" component)
+- [vcpkg](https://github.com/microsoft/vcpkg), with `VCPKG_ROOT` pointing at it. The Developer PowerShell sets
+  it when Visual Studio's vcpkg component is installed (`echo $env:VCPKG_ROOT` to check). A standalone clone
+  works too. The registry baseline is pinned in [vcpkg-configuration.json](vcpkg-configuration.json).
 - Later milestones: the .NET 10 SDK (milestone 5)
 
 Dependencies (SDL3, doctest, and later the rest) are declared in [vcpkg.json](vcpkg.json) and installed
@@ -21,7 +23,7 @@ automatically on the first configure.
 
 ## Build and run
 
-From a **Developer PowerShell for VS 2022** in the repository root:
+From a **Developer PowerShell** for VS 2026 or VS 2022, in the repository root:
 
 ```powershell
 cmake --preset windows-dev          # configure (first run installs vcpkg packages, a few minutes)
@@ -39,7 +41,8 @@ Or all three steps at once: `cmake --workflow --preset windows-dev`.
 | `windows-debug`   | Debug          | on      | stepping through code                 |
 | `windows-dev`     | RelWithDebInfo | on      | everyday work: fast, still debuggable |
 | `windows-release` | Release        | off     | shipping builds and profiling         |
-| `windows-vs2022`  | multi-config   | on      | generating a Visual Studio solution   |
+| `windows-vs2026`  | multi-config   | on      | generating a VS 2026 solution         |
+| `windows-vs2022`  | multi-config   | on      | generating a VS 2022 solution         |
 
 Visual Studio: *File > Open > Folder* on the repository and pick a preset from the toolbar.
 VS Code: install the CMake Tools extension and pick a preset.
