@@ -10,9 +10,17 @@ See [docs/architecture.md](docs/architecture.md) for the layout, the layering ru
 ## Requirements
 
 - Windows 10 or 11, x64
-- Visual Studio 2026, or Visual Studio 2022 17.10 or newer, with the "Desktop development with C++" workload
-  (MSVC, CMake 3.28+, Ninja, the "vcpkg package manager" component, and clang-format from the
-  "C++ Clang tools" component)
+- Visual Studio 2026, or Visual Studio 2022 17.10 or newer. In the Visual Studio Installer, choose
+  *Modify*, tick the **Desktop development with C++** workload, and make sure these are ticked under
+  *Installation details* on the right:
+  - MSVC build tools for x64/x86 (latest)
+  - **Windows 11 SDK** (any recent version). Without it, builds fail with `rc ... no such file or directory`
+    or `CMAKE_MT-NOTFOUND`.
+  - C++ CMake tools for Windows (CMake and Ninja)
+  - vcpkg package manager
+  - C++ Clang tools for Windows (clang-format)
+
+  After installing, close and reopen the Developer PowerShell so it picks up the new tools.
 - [vcpkg](https://github.com/microsoft/vcpkg), with `VCPKG_ROOT` pointing at it. The Developer PowerShell sets
   it when Visual Studio's vcpkg component is installed (`echo $env:VCPKG_ROOT` to check). A standalone clone
   works too. The registry baseline is pinned in [vcpkg-configuration.json](vcpkg-configuration.json).
@@ -35,6 +43,9 @@ ctest --preset windows-dev          # run the unit tests and the window smoke te
 ```
 
 Or all three steps at once: `cmake --workflow --preset windows-dev`.
+
+If a configure failed (for example before you installed a missing component), delete the build folder
+before trying again: `Remove-Item -Recurse -Force build`.
 
 | Preset            | Configuration  | Asserts | Use it for                            |
 |-------------------|----------------|---------|---------------------------------------|
