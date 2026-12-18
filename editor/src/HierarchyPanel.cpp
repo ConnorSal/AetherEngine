@@ -79,15 +79,8 @@ void HierarchyPanel::Draw()
     }
     ImGui::SameLine();
     ImGui::SetNextItemWidth(-FLT_MIN);
-    m_filter.Draw("##filter");
-    if (!m_filter.IsActive() && !ImGui::IsItemActive())
-    {
-        // A hint inside the empty search box.
-        const ImVec2 min = ImGui::GetItemRectMin();
-        ImGui::GetWindowDrawList()->AddText(
-            ImVec2(min.x + ImGui::GetStyle().FramePadding.x, min.y + ImGui::GetStyle().FramePadding.y),
-            ImGui::GetColorU32(ImGuiCol_TextDisabled), "Search");
-    }
+    // ImGuiTextFilter::Draw() shows its own hint, so pick ours with DrawWithHint().
+    m_filter.DrawWithHint("##filter", "Search");
     ImGui::Separator();
 
     ImGui::BeginChild("Tree", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);

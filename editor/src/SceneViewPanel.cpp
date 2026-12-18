@@ -185,7 +185,10 @@ void SceneViewPanel::Draw()
         return;
     }
 
-    ImGui::SetCursorPos(ImVec2(ImGui::GetStyle().ItemSpacing.x, ImGui::GetStyle().ItemSpacing.y));
+    // Cursor positions are relative to the window, which includes its tab bar: start below it.
+    const ImVec2 contentStart = ImGui::GetCursorPos();
+    ImGui::SetCursorPos(ImVec2(contentStart.x + ImGui::GetStyle().ItemSpacing.x,
+                               contentStart.y + ImGui::GetStyle().ItemSpacing.y));
     DrawToolbar();
     ImGui::SetCursorPosX(0.0f);
 
