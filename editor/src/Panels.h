@@ -1,5 +1,6 @@
 #pragma once
 
+#include <aether/assets/ImportSettings.h>
 #include <aether/reflection/TypeInfo.h>
 
 #include "Editor.h"
@@ -15,6 +16,7 @@ inline constexpr const char* kHierarchyWindow = "Hierarchy";
 inline constexpr const char* kInspectorWindow = "Inspector";
 inline constexpr const char* kSceneWindow = "Scene";
 inline constexpr const char* kConsoleWindow = "Console";
+inline constexpr const char* kAssetsWindow = "Assets";
 
 // Drag and drop payload for game objects dragged out of the Hierarchy: the dragged objects are the selection.
 inline constexpr const char* kEntityPayload = "AE_ENTITIES";
@@ -73,6 +75,9 @@ private:
     struct FieldContext;
 
     void DrawSceneSettings();
+    void DrawAsset(const AssetGuid& guid);
+    void DrawAssetPreview(const AssetGuid& guid, assets::AssetType type);
+    bool DrawAssetField(const char* id, const refl::FieldInfo* field, AssetRef& asset);
     void DrawName(std::span<const Entity> entities);
     void DrawComponent(const refl::TypeInfo& type, std::span<const Entity> entities);
     bool DrawFields(std::span<const refl::FieldInfo> fields, void* object, FieldContext& context,
@@ -112,6 +117,13 @@ private:
 
     std::string m_nameBuffer;
     EntityId m_nameBufferFor;
+
+    // Import settings of the selected asset file, edited here until Apply.
+    AssetGuid m_settingsFor;
+    u64 m_settingsVersion = ~u64(0);
+    assets::ReflectedObject m_settings;
+    std::string m_settingsSaved; // the settings as last read, to tell when they were changed
+    std::string m_assetSearch;   // in asset field pickers
 };
 
 // The 3D view: the editor camera, picking, gizmos, grid and icons.
@@ -173,6 +185,47 @@ private:
     bool m_showErrors = true;
     bool m_autoScroll = true;
     ImGuiTextFilter m_filter;
+};
+
+// The project's assets: a folder tree and tiles with thumbnails. Drag tiles into the Scene view, the
+// Hierarchy or onto asset fields; select one to see its import settings in the Inspector.
+class AssetBrowserPanel
+{
+public:
+    explicit AssetBrowserPanel(Editor& editor)
+        : m_editor(editor)
+    {
+    }
+    void Draw();
+    void OnProjectChanged();
+
+private:
+    void DrawFolderTree(assets::AssetDatabase& database);
+    void DrawFolderNode(assets::AssetDatabase& database, const std::string& path, std::string_view name,
+                        const std::vector<std::string>& folders);
+    void DrawToolbar(assets::AssetDatabase& database);
+    void DrawTiles(assets::AssetDatabase& database);
+    void DrawTile(assets::AssetDatabase& database, const AssetBrowserItem& item);
+    void DrawTileMenu(assets::AssetDatabase& database, const AssetBrowserItem& item);
+    void DrawThumbnail(const AssetBrowserItem& item, ImVec2 min, ImVec2 max, ImDrawList& drawList);
+    void DrawRenamePopup(assets::AssetDatabase& database);
+    void DrawNewFolderPopup(assets::AssetDatabase& database);
+    void AcceptMoveInto(assets::AssetDatabase& database, const std::string& folder);
+    void ShowInExplorer(const fs::Path& path);
+
+    Editor& m_editor;
+    std::string m_folder; // shown folder, relative to Assets/ ("" = Assets)
+    std::string m_search;
+    f32 m_tileSize = 88.0f;
+    std::unordered_map<AssetGuid, bool> m_expanded; // files showing their sub-assets
+    std::string m_openFolderRequest;
+    bool m_hasFolderRequest = false;
+
+    AssetGuid m_renaming;
+    std::string m_renameBuffer;
+    bool m_openRename = false;
+    std::string m_newFolderBuffer;
+    bool m_openNewFolder = false;
 };
 
 // "fieldOfView" -> "Field Of View".

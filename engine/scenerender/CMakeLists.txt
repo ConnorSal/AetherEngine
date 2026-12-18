@@ -6,4 +6,5 @@ aether_add_module(SceneRender
         src/SceneRenderer.cpp
     PUBLIC_DEPS
         Aether::Render
-        Aether::Scene)
+        Aether::Scene
+        Aether::Assets)

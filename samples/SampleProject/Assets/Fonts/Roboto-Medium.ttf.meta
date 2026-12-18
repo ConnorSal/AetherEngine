@@ -1,0 +1,10 @@
+# AetherEngine asset settings. Keep this file next to its asset, and in version control:
+# the GUID is how scenes refer to the asset.
+guid: 6c129c375872ab073f5abfafd8349f22
+importer: Font
+settings:
+  pixelSize: 48
+  spread: 6
+  characters: Latin1
+  customCharacters: ""
+  maxAtlasSize: 2048

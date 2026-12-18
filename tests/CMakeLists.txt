@@ -3,13 +3,19 @@ include(doctest) # doctest_discover_tests, shipped with doctest's CMake package
 
 set(AETHER_TEST_SOURCES
     TestMain.cpp
+    assets/AssetDataTests.cpp
+    assets/AssetDatabaseTests.cpp
+    assets/AssetTestUtils.h
+    assets/ImporterTests.cpp
     core/AssertTests.cpp
     core/HandleTests.cpp
     core/LogTests.cpp
     core/MathTests.cpp
+    editor/AssetToolsTests.cpp
     editor/SceneCommandTests.cpp
     editor/SceneViewToolsTests.cpp
     editor/UndoStackTests.cpp
+    jobs/JobSystemTests.cpp
     platform/ClockTests.cpp
     platform/EventTests.cpp
     platform/FileSystemTests.cpp
@@ -53,6 +59,10 @@ aether_add_executable(AetherTests
 if(TARGET AetherEditorLib)
     target_link_libraries(AetherTests PRIVATE Aether::EditorLib)
 endif()
+# Source files the asset tests import (tests/data) and the sample project (its font).
+target_compile_definitions(AetherTests PRIVATE
+    AETHER_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+    AETHER_SAMPLE_PROJECT_DIR="${PROJECT_SOURCE_DIR}/samples/SampleProject")
 
 if(TARGET AetherScripting)
     # One after the other: concurrent 'dotnet build' runs can trip over each other's restore.

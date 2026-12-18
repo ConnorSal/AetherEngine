@@ -2,6 +2,7 @@
 
 #include <aether/core/Log.h>
 #include <aether/math/Common.h>
+#include <aether/scene/Components.h>
 
 #include "Panels.h"
 #if defined(AETHER_HAS_SCRIPTING)
@@ -53,6 +54,7 @@ Editor::Editor(EditorServices services)
     m_inspector = std::make_unique<InspectorPanel>(*this);
     m_sceneView = std::make_unique<SceneViewPanel>(*this);
     m_console = std::make_unique<ConsolePanel>(*this);
+    m_assetBrowser = std::make_unique<AssetBrowserPanel>(*this);
     m_document.NewDefault();
 }
 
@@ -79,11 +81,11 @@ MeshBoundsLookup Editor::GetMeshBoundsLookup() const
             return std::nullopt;
         }
         // Without a renderer (tests) the built-in meshes still have their known sizes.
-        if (mesh.id == "builtin/Cube" || mesh.id == "builtin/Sphere")
+        if (mesh.guid == builtin::kCube || mesh.guid == builtin::kSphere)
         {
             return Aabb{{-0.5f, -0.5f, -0.5f}, {0.5f, 0.5f, 0.5f}};
         }
-        if (mesh.id == "builtin/Plane")
+        if (mesh.guid == builtin::kPlane)
         {
             return Aabb{{-0.5f, 0.0f, -0.5f}, {0.5f, 0.0f, 0.5f}};
         }
@@ -109,12 +111,19 @@ void Editor::DrawUi(f64 deltaSeconds)
     // for picking and gizmos.
     m_document.GetSelection().Prune(m_document.GetScene());
     m_document.GetScene().UpdateWorldTransforms();
+    // Selecting objects ends showing an asset in the Inspector.
+    if (m_selectedAsset && m_document.GetSelection().GetVersion() != m_assetSelectionVersion &&
+        !m_document.GetSelection().Empty())
+    {
+        m_selectedAsset = {};
+    }
 
     DrawMainMenu();
     DrawDockSpace();
     m_sceneView->Draw();
     m_hierarchy->Draw();
     m_inspector->Draw();
+    m_assetBrowser->Draw();
     m_console->Draw();
     HandleShortcuts();
     DrawUnsavedChangesPopup();
@@ -161,6 +170,7 @@ void Editor::BuildDefaultLayout(ImGuiID dockspace)
     ImGui::DockBuilderDockWindow(kHierarchyWindow, left);
     ImGui::DockBuilderDockWindow(kInspectorWindow, right);
     ImGui::DockBuilderDockWindow(kConsoleWindow, bottom);
+    ImGui::DockBuilderDockWindow(kAssetsWindow, bottom); // in front of the Console
     ImGui::DockBuilderDockWindow(kSceneWindow, center);
     ImGui::DockBuilderFinish(dockspace);
 }
@@ -192,6 +202,15 @@ void Editor::DrawMainMenu()
         if (ImGui::MenuItem("Save As...", "Ctrl+Shift+S"))
         {
             SaveAs();
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem("Open Project...", nullptr, false, static_cast<bool>(m_services.openProject)))
+        {
+            ShowOpenProjectDialog();
+        }
+        if (m_services.assets && m_services.assets->IsOpen())
+        {
+            ImGui::TextDisabled("Project: %s", m_services.assets->GetProjectRoot().string().c_str());
         }
         ImGui::Separator();
         if (ImGui::MenuItem("Exit", "Alt+F4"))
@@ -286,9 +305,14 @@ void Editor::DrawMainMenu()
         ImGui::EndMenu();
     }
 
-    // Right side: the scene's file and the frame rate.
+    // Right side: imports in progress, the scene's file and the frame rate.
+    std::string importing;
+    if (m_services.assets && m_services.assets->IsImporting())
+    {
+        importing = std::format("Importing {} assets...   ", m_services.assets->GetPendingImportCount());
+    }
     const std::string status =
-        std::format("{}{}   {} objects   {:.0f} FPS", m_document.GetDisplayName(),
+        std::format("{}{}{}   {} objects   {:.0f} FPS", importing, m_document.GetDisplayName(),
                     m_document.IsDirty() ? " (unsaved)" : "", m_document.GetScene().GetEntityCount(), m_fps);
     const f32 width = ImGui::CalcTextSize(status.c_str()).x;
     ImGui::SameLine(ImGui::GetWindowWidth() - width - ImGui::GetStyle().ItemSpacing.x * 2.0f);
@@ -452,6 +476,8 @@ void Editor::DrawHelpPopup()
         {"F2", "Rename"},
         {"Ctrl+N / Ctrl+O / Ctrl+S", "New / Open / Save scene"},
         {"Drag in the Hierarchy", "Re-parent or reorder"},
+        {"Drag a model from Assets", "Into the Scene view or Hierarchy to place it"},
+        {"Drag a material or texture", "Onto an object in the Scene view, or onto a field"},
         {"Ctrl+R", "Reload C# scripts (they also reload by themselves after dotnet build)"},
     };
     if (ImGui::BeginTable("controls", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV))
@@ -504,9 +530,9 @@ Entity Editor::CreateObject(CreateKind kind, Entity parent)
     case CreateKind::Plane:
     {
         MeshRenderer& mesh = scene.Add<MeshRenderer>(entity);
-        mesh.mesh = AssetRef(kind == CreateKind::Cube     ? "builtin/Cube"
-                             : kind == CreateKind::Sphere ? "builtin/Sphere"
-                                                          : "builtin/Plane");
+        mesh.mesh = AssetRef(kind == CreateKind::Cube     ? builtin::kCube
+                             : kind == CreateKind::Sphere ? builtin::kSphere
+                                                          : builtin::kPlane);
         mesh.baseColor = {0.8f, 0.8f, 0.8f, 1.0f};
         if (kind == CreateKind::Plane)
         {
@@ -643,6 +669,15 @@ void Editor::RunAction(PendingAction action)
     case PendingAction::OpenScene:
         ShowOpenDialog();
         break;
+    case PendingAction::OpenScenePath:
+        OpenScene(m_pendingPath);
+        break;
+    case PendingAction::OpenProject:
+        if (m_services.openProject && m_services.openProject(m_pendingPath))
+        {
+            OnProjectOpened();
+        }
+        break;
     case PendingAction::Quit:
         m_quitConfirmed = true;
         break;
@@ -722,25 +757,14 @@ void Editor::SaveAs(PendingAction then)
     {
         return;
     }
-    fs::Path location =
-        m_document.HasPath() ? m_document.GetPath() : m_services.defaultSceneFolder / "Untitled.scene";
+    fs::Path location = m_document.HasPath() ? m_document.GetPath() : GetSceneFolder() / "Untitled.scene";
     fs::CreateDirectories(location.parent_path());
-    m_dialog = std::make_shared<DialogResult>();
-    m_dialogIsSave = true;
     m_afterDialog = then;
     FileDialogDesc desc;
     desc.kind = FileDialogKind::Save;
-    desc.parent = m_services.window;
     desc.filters.push_back({"AetherEngine scene", "scene"});
     desc.defaultLocation = location;
-    std::shared_ptr<DialogResult> result = m_dialog;
-    m_services.platform->ShowFileDialog(desc,
-                                        [result](std::optional<fs::Path> path)
-                                        {
-                                            std::scoped_lock lock(result->mutex);
-                                            result->path = std::move(path);
-                                            result->done = true;
-                                        });
+    StartDialog(desc, DialogKind::SaveScene);
 }
 
 void Editor::ShowOpenDialog()
@@ -749,15 +773,36 @@ void Editor::ShowOpenDialog()
     {
         return;
     }
-    m_dialog = std::make_shared<DialogResult>();
-    m_dialogIsSave = false;
     m_afterDialog = PendingAction::None;
     FileDialogDesc desc;
     desc.kind = FileDialogKind::Open;
-    desc.parent = m_services.window;
     desc.filters.push_back({"AetherEngine scene", "scene"});
-    desc.defaultLocation =
-        m_document.HasPath() ? m_document.GetPath().parent_path() : m_services.defaultSceneFolder;
+    desc.defaultLocation = m_document.HasPath() ? m_document.GetPath().parent_path() : GetSceneFolder();
+    StartDialog(desc, DialogKind::OpenScene);
+}
+
+void Editor::ShowOpenProjectDialog()
+{
+    if (!m_services.platform || m_dialog || !m_services.openProject)
+    {
+        return;
+    }
+    m_afterDialog = PendingAction::None;
+    FileDialogDesc desc;
+    desc.kind = FileDialogKind::Folder;
+    if (m_services.assets && m_services.assets->IsOpen())
+    {
+        desc.defaultLocation = m_services.assets->GetProjectRoot().parent_path();
+    }
+    StartDialog(desc, DialogKind::OpenProject);
+}
+
+void Editor::StartDialog(const FileDialogDesc& dialogDesc, DialogKind kind)
+{
+    m_dialog = std::make_shared<DialogResult>();
+    m_dialogKind = kind;
+    FileDialogDesc desc = dialogDesc;
+    desc.parent = m_services.window;
     std::shared_ptr<DialogResult> result = m_dialog;
     m_services.platform->ShowFileDialog(desc,
                                         [result](std::optional<fs::Path> path)
@@ -786,9 +831,12 @@ void Editor::PollFileDialog()
     m_dialog.reset();
     if (!path)
     {
+        m_afterDialog = PendingAction::None;
         return; // cancelled
     }
-    if (m_dialogIsSave)
+    switch (m_dialogKind)
+    {
+    case DialogKind::SaveScene:
     {
         fs::Path target = *path;
         if (!target.has_extension())
@@ -799,12 +847,188 @@ void Editor::PollFileDialog()
         {
             RunAction(m_afterDialog);
         }
+        break;
+    }
+    case DialogKind::OpenScene:
+        OpenScene(*path);
+        break;
+    case DialogKind::OpenProject:
+        RequestOpenProject(*path);
+        break;
+    }
+    m_afterDialog = PendingAction::None;
+}
+
+// Projects and assets --------------------------------------------------------------------------------------
+
+fs::Path Editor::GetSceneFolder() const
+{
+    if (m_services.assets && m_services.assets->IsOpen())
+    {
+        return m_services.assets->GetAssetsFolder() / "Scenes";
+    }
+    return m_services.defaultSceneFolder;
+}
+
+void Editor::RequestOpenScene(const fs::Path& path)
+{
+    m_pendingPath = path;
+    RequestAction(PendingAction::OpenScenePath);
+}
+
+void Editor::RequestOpenProject(const fs::Path& projectRoot)
+{
+    if (!m_services.openProject)
+    {
+        return;
+    }
+    m_pendingPath = projectRoot;
+    RequestAction(PendingAction::OpenProject);
+}
+
+void Editor::OnProjectOpened()
+{
+    m_inspector->CommitEdit();
+    m_selectedAsset = {};
+    m_assetBrowser->OnProjectChanged();
+    m_document.NewDefault();
+    m_sceneView->Frame({});
+}
+
+void Editor::SelectAsset(const AssetGuid& guid)
+{
+    m_inspector->CommitEdit();
+    m_selectedAsset = guid;
+    if (guid)
+    {
+        m_document.GetSelection().Clear();
+    }
+    m_assetSelectionVersion = m_document.GetSelection().GetVersion();
+}
+
+std::string Editor::GetAssetName(const AssetGuid& guid) const
+{
+    if (!guid)
+    {
+        return "None";
+    }
+    if (const std::string_view name = builtin::GetName(guid); !name.empty())
+    {
+        return std::string(name);
+    }
+    if (m_services.assets)
+    {
+        return m_services.assets->GetDisplayName(guid);
+    }
+    return std::format("Missing ({})", guid.ToString());
+}
+
+assets::AssetType Editor::GetAssetType(const AssetGuid& guid) const
+{
+    if (builtin::IsBuiltin(guid))
+    {
+        return builtin::GetName(guid).empty() ? assets::AssetType::Unknown : assets::AssetType::Mesh;
+    }
+    return m_services.assets ? m_services.assets->GetAssetType(guid) : assets::AssetType::Unknown;
+}
+
+Entity Editor::InstantiateAsset(const AssetGuid& guid, Entity parent, std::optional<Vec3> position)
+{
+    m_inspector->CommitEdit();
+    Scene& scene = m_document.GetScene();
+    if (parent && !scene.IsAlive(parent))
+    {
+        parent = {};
+    }
+    const assets::AssetType type = GetAssetType(guid);
+    std::string name = GetAssetName(guid);
+    // "Ship.gltf" -> "Ship", "Ship.gltf/mesh/Hull" -> "Hull".
+    name = std::string(LastPathPart(name));
+    if (const usize dot = name.find_last_of('.'); dot != std::string::npos && dot > 0)
+    {
+        name.resize(dot);
+    }
+    Entity root;
+    if (type == assets::AssetType::Model && m_services.assets)
+    {
+        const std::optional<std::vector<u8>> data = m_services.assets->LoadArtifact(guid);
+        const std::optional<assets::ModelData> model = data ? assets::DecodeModel(*data) : std::nullopt;
+        if (!model)
+        {
+            AE_LOG_WARN(kLog, "Cannot place {}: it is not imported (the Assets panel shows why)", name);
+            return {};
+        }
+        root = InstantiateModel(scene, *model, name, parent);
+    }
+    else if (type == assets::AssetType::Mesh)
+    {
+        root = InstantiateMesh(scene, guid, name, parent);
+    }
+    if (!root)
+    {
+        return {};
+    }
+    if (position)
+    {
+        scene.GetTransform(root).position = *position;
+    }
+    const Entity created[] = {root};
+    m_document.Push(std::make_unique<CreateEntitiesCommand>(
+        std::format("Create {}", scene.GetEntityName(root)), CaptureSubtrees(scene, created)));
+    m_document.GetSelection().Set(scene.GetId(root));
+    m_selectedAsset = {};
+    return root;
+}
+
+bool Editor::AssignAsset(Entity entity, const AssetGuid& guid)
+{
+    m_inspector->CommitEdit();
+    Scene& scene = m_document.GetScene();
+    if (!scene.IsAlive(entity))
+    {
+        return false;
+    }
+    const assets::AssetType type = GetAssetType(guid);
+    const refl::TypeId meshRendererType = refl::TypeIdOf<MeshRenderer>();
+    const refl::TypeId spriteRendererType = refl::TypeIdOf<SpriteRenderer>();
+    refl::TypeId changedType;
+    if (MeshRenderer* renderer = scene.TryGet<MeshRenderer>(entity);
+        renderer && (type == assets::AssetType::Material || type == assets::AssetType::Texture))
+    {
+        changedType = meshRendererType;
+    }
+    else if (scene.TryGet<SpriteRenderer>(entity) && type == assets::AssetType::Texture)
+    {
+        changedType = spriteRendererType;
     }
     else
     {
-        OpenScene(*path);
+        return false;
     }
-    m_afterDialog = PendingAction::None;
+    ComponentChange change{
+        scene.GetId(entity), changedType, CaptureComponent(scene, entity, changedType), {}};
+    if (changedType == meshRendererType)
+    {
+        MeshRenderer& renderer = *scene.TryGet<MeshRenderer>(entity);
+        if (type == assets::AssetType::Material)
+        {
+            renderer.material = AssetRef(guid);
+        }
+        else
+        {
+            renderer.baseColorTexture = AssetRef(guid);
+        }
+    }
+    else
+    {
+        scene.TryGet<SpriteRenderer>(entity)->texture = AssetRef(guid);
+    }
+    change.after = CaptureComponent(scene, entity, changedType);
+    std::vector<ComponentChange> changes;
+    changes.push_back(std::move(change));
+    m_document.Push(std::make_unique<EditComponentsCommand>(std::format("Assign {}", GetAssetName(guid)),
+                                                            std::move(changes)));
+    return true;
 }
 
 } // namespace aether::editor

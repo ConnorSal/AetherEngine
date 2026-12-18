@@ -1,0 +1,331 @@
+# AetherEngine scene. Plain text with stable IDs so it merges in Git.
+# See docs/scene-format.md before editing by hand.
+format: AetherScene
+version: 1
+name: Demo
+settings:
+  ambientLight: [0.12, 0.13, 0.17]
+objects:
+  - id: 0be5a77f1869247c
+    name: Crate 2
+    order: 6
+    components:
+      Transform:
+        position: [3.1, 0, 0.2]
+        rotation: [0, 0.14943814, 0, 0.9887711]
+        scale: [1, 1, 1]
+  - id: 0cb22b5ab7698308
+    name: Pillar
+    parent: ac304d20d0e2af43
+    order: 0
+    components:
+      Transform:
+        position: [0, 0, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+      MeshRenderer:
+        mesh: 5a2bfc220baefbc9e114d8de29780b31
+        material: cc2f2769b37f846e8bf90d1a195870a4
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.5
+        baseColorTexture: null
+  - id: 0d769b9a9bc2ab68
+    name: Pillar
+    parent: 7e648b8e5d7a38a1
+    order: 0
+    components:
+      Transform:
+        position: [0, 0, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+      MeshRenderer:
+        mesh: 5a2bfc220baefbc9e114d8de29780b31
+        material: cc2f2769b37f846e8bf90d1a195870a4
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.5
+        baseColorTexture: null
+  - id: 2963d25a4fb1ad4a
+    name: Rocket
+    parent: 849b7ee36ebf89a5
+    order: 0
+    components:
+      Transform:
+        position: [0, 0, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+  - id: 2b2a2d521d40ef41
+    name: Marker Sprite
+    order: 10
+    components:
+      Transform:
+        position: [60, 60, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+      SpriteRenderer:
+        texture: 437e68825f83dbc4ba138526ca83b331
+        color: [1, 1, 1, 1]
+        size: [64, 64]
+        uvRect: [0, 0, 1, 1]
+        layer: 0
+  - id: 3bfd8c92d8585cae
+    name: Fin 1
+    parent: 2963d25a4fb1ad4a
+    order: 4
+    components:
+      Transform:
+        position: [0.42, 0.6, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+      MeshRenderer:
+        mesh: df74708ee8dd026a4601bd6960b075fc
+        material: 29a9be5fc4d97623043091bd5756853b
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.5
+        baseColorTexture: null
+  - id: 475dda301f822f23
+    name: Ground
+    order: 2
+    components:
+      Transform:
+        position: [0, 0, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [14, 1, 14]
+      MeshRenderer:
+        mesh: 00000000000000000000000000000103
+        material: null
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.95
+        baseColorTexture: 4677e03bb310c8b40c93bbf0225d82de
+  - id: 555e28a78112e2c6
+    name: Hull
+    parent: 2963d25a4fb1ad4a
+    order: 0
+    components:
+      Transform:
+        position: [0, 0, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+      MeshRenderer:
+        mesh: 7cc3d9296fa732c63ed8925580455d98
+        material: 8751247ca8b214b23b19dc1bc19835a4
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.5
+        baseColorTexture: null
+  - id: 57579cada3df0b76
+    name: Nose
+    parent: 2963d25a4fb1ad4a
+    order: 1
+    components:
+      Transform:
+        position: [0, 0, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+      MeshRenderer:
+        mesh: cad6681c78ffc7fac563d2c7563d5d1c
+        material: 29a9be5fc4d97623043091bd5756853b
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.5
+        baseColorTexture: null
+  - id: 5fb77b0b654669f6
+    name: Crate 3
+    order: 7
+    components:
+      Transform:
+        position: [2.6, 1, 0.4]
+        rotation: [0, 0.29552022, 0, 0.9553365]
+        scale: [1, 1, 1]
+  - id: 73247f6fd13844ff
+    name: Crate
+    parent: 0be5a77f1869247c
+    order: 0
+    components:
+      Transform:
+        position: [0, 0, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+      MeshRenderer:
+        mesh: 7c2b7f31d98356cfa7e56366604b9593
+        material: e2a692e00baf1b8d46e6cc258b35c24f
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.5
+        baseColorTexture: null
+  - id: 79e1ce414b6c9486
+    name: Window
+    parent: 2963d25a4fb1ad4a
+    order: 3
+    components:
+      Transform:
+        position: [0, 1.45, 0.33]
+        rotation: [0.70710677, 0, 0, 0.70710677]
+        scale: [1, 1, 1]
+      MeshRenderer:
+        mesh: 558a35a6d07147ad31d5e911b87638cd
+        material: 4d8a9cb75452f289f713d3d239a9ef69
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.5
+        baseColorTexture: null
+  - id: 7b3c245cf472162c
+    name: Crate
+    parent: c083cb00d06ee426
+    order: 0
+    components:
+      Transform:
+        position: [0, 0, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+      MeshRenderer:
+        mesh: 7c2b7f31d98356cfa7e56366604b9593
+        material: e2a692e00baf1b8d46e6cc258b35c24f
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.5
+        baseColorTexture: null
+  - id: 7e648b8e5d7a38a1
+    name: Pillar
+    order: 8
+    components:
+      Transform:
+        position: [-2.6, 0, -1.2]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+  - id: 849b7ee36ebf89a5
+    name: Rocket
+    order: 4
+    components:
+      Transform:
+        position: [0, 0, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+  - id: 89aaf95b568d7dd6
+    name: Nozzle
+    parent: 2963d25a4fb1ad4a
+    order: 2
+    components:
+      Transform:
+        position: [0, 0, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+      MeshRenderer:
+        mesh: 13b86f90ff6af92929d05dcbc3089941
+        material: 8751247ca8b214b23b19dc1bc19835a4
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.5
+        baseColorTexture: null
+  - id: 8c5ed1c3960cafee
+    name: Sun
+    order: 1
+    components:
+      Transform:
+        position: [0, 0, 0]
+        rotation: [-0.4340929, 0.40272447, 0.22601287, 0.773495]
+        scale: [1, 1, 1]
+      Light:
+        type: Directional
+        color: [1, 0.95, 0.88]
+        intensity: 3.2
+        range: 10
+        spotAngle: 45
+  - id: 9920355fdad6879b
+    name: Brick Wall
+    order: 3
+    components:
+      Transform:
+        position: [0, 1, -3.5]
+        rotation: [0, 0, 0, 1]
+        scale: [8, 2, 0.4]
+      MeshRenderer:
+        mesh: 00000000000000000000000000000101
+        material: null
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.9
+        baseColorTexture: 9809c11c9e3fcb883fcdd6a9040ef568
+  - id: a3fe8aed6f704ad1
+    name: Crate
+    parent: 5fb77b0b654669f6
+    order: 0
+    components:
+      Transform:
+        position: [0, 0, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+      MeshRenderer:
+        mesh: 7c2b7f31d98356cfa7e56366604b9593
+        material: e2a692e00baf1b8d46e6cc258b35c24f
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.5
+        baseColorTexture: null
+  - id: a86628f36426152a
+    name: Main Camera
+    order: 0
+    components:
+      Transform:
+        position: [0, 3.2, 7.5]
+        rotation: [-0.14218126, 0, 0, 0.9898406]
+        scale: [1, 1, 1]
+      Camera:
+        projection: Perspective
+        fieldOfView: 55
+        orthographicSize: 5
+        nearClip: 0.1
+        farClip: 1000
+        clearColor: [0.35, 0.5, 0.75]
+        priority: 0
+  - id: ac304d20d0e2af43
+    name: Pillar 2
+    order: 9
+    components:
+      Transform:
+        position: [-3.8, 0, 0]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+  - id: b3186ea34ab93e58
+    name: Fin 2
+    parent: 2963d25a4fb1ad4a
+    order: 5
+    components:
+      Transform:
+        position: [-0.21, 0.6, -0.36373067]
+        rotation: [0, 0.8660254, 0, 0.5]
+        scale: [1, 1, 1]
+      MeshRenderer:
+        mesh: df74708ee8dd026a4601bd6960b075fc
+        material: 29a9be5fc4d97623043091bd5756853b
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.5
+        baseColorTexture: null
+  - id: c083cb00d06ee426
+    name: Crate
+    order: 5
+    components:
+      Transform:
+        position: [2.2, 0, 0.6]
+        rotation: [0, 0, 0, 1]
+        scale: [1, 1, 1]
+  - id: c37d42232bdbc1c8
+    name: Fin 3
+    parent: 2963d25a4fb1ad4a
+    order: 6
+    components:
+      Transform:
+        position: [-0.21, 0.6, 0.36373067]
+        rotation: [0, 0.8660254, 0, -0.5]
+        scale: [1, 1, 1]
+      MeshRenderer:
+        mesh: df74708ee8dd026a4601bd6960b075fc
+        material: 29a9be5fc4d97623043091bd5756853b
+        baseColor: [1, 1, 1, 1]
+        metallic: 0
+        roughness: 0.5
+        baseColorTexture: null

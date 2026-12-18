@@ -1,6 +1,8 @@
 #pragma once
 
+#include <aether/assets/AssetDatabase.h>
 #include <aether/core/LogSinks.h>
+#include <aether/editor/AssetTools.h>
 #include <aether/editor/EditorCamera.h>
 #include <aether/editor/Gizmo.h>
 #include <aether/editor/SceneCommands.h>
@@ -36,12 +38,15 @@ struct EditorServices
     render::Renderer* renderer = nullptr;
     SceneRenderer* sceneRenderer = nullptr;
     std::shared_ptr<RingBufferLogSink> log;
-    fs::Path defaultSceneFolder;     // where Open and Save As dialogs start
-    ScriptEngine* scripts = nullptr; // C# scripts (null when scripting is not built or did not start)
+    fs::Path defaultSceneFolder;             // where Open and Save As dialogs start without a project
+    ScriptEngine* scripts = nullptr;         // C# scripts (null when scripting is not built or did not start)
+    assets::AssetDatabase* assets = nullptr; // the open project's assets (null: no project)
+    // Switches to the project in a folder (creating it when empty). Set by the application.
+    std::function<bool(const fs::Path& projectRoot)> openProject;
 };
 
-// The editor's user interface: docked Hierarchy, Inspector, Scene view and Console panels, the main menu,
-// shortcuts, and the open scene. Drawn with Dear ImGui each frame between ImGui::NewFrame() and
+// The editor's user interface: docked Hierarchy, Inspector, Scene view, Assets and Console panels, the main
+// menu, shortcuts, and the open scene. Drawn with Dear ImGui each frame between ImGui::NewFrame() and
 // ImGui::Render().
 class Editor
 {
@@ -65,6 +70,30 @@ public:
 
     // Opens a scene file now (no unsaved-changes prompt).
     bool OpenScene(const fs::Path& path);
+    // Opens a scene file after asking about unsaved changes.
+    void RequestOpenScene(const fs::Path& path);
+    // Switches to another project after asking about unsaved changes (needs EditorServices::openProject).
+    void RequestOpenProject(const fs::Path& projectRoot);
+    // Called by the application after it opened a project: shows a new scene and resets the asset views.
+    void OnProjectOpened();
+
+    // Assets
+    // ---------------------------------------------------------------------------------------------------
+    assets::AssetDatabase* GetAssets() const { return m_services.assets; }
+    // The asset the Inspector shows (selecting an asset clears the object selection and the other way round).
+    void SelectAsset(const AssetGuid& guid);
+    const AssetGuid& GetSelectedAsset() const { return m_selectedAsset; }
+    // Name of any asset for display: "Crate.png", "Ship.gltf/mesh/Hull", "Cube", or "Missing (guid)".
+    std::string GetAssetName(const AssetGuid& guid) const;
+    assets::AssetType GetAssetType(const AssetGuid& guid) const;
+    // Creates objects from a model or mesh asset (as a child of `parent`, at `position` if given), selects
+    // them and records the step. Null for other assets.
+    Entity InstantiateAsset(const AssetGuid& guid, Entity parent = {}, std::optional<Vec3> position = {});
+    // Sets a material or texture asset on an object's MeshRenderer (or a texture on its SpriteRenderer),
+    // as one undo step. False when the object has nothing to put it on.
+    bool AssignAsset(Entity entity, const AssetGuid& guid);
+    // Where Open and Save As dialogs start: the project's Assets/Scenes folder, or the default.
+    fs::Path GetSceneFolder() const;
 
     // Edits
     // ---------------------------------------------------------------------------------------------------
@@ -103,13 +132,22 @@ private:
     friend class InspectorPanel;
     friend class SceneViewPanel;
     friend class ConsolePanel;
+    friend class AssetBrowserPanel;
 
     enum class PendingAction : u8
     {
         None,
         NewScene,
         OpenScene,
+        OpenScenePath, // m_pendingPath
+        OpenProject,   // m_pendingPath
         Quit,
+    };
+    enum class DialogKind : u8
+    {
+        OpenScene,
+        SaveScene,
+        OpenProject,
     };
 
     void DrawMainMenu();
@@ -128,6 +166,8 @@ private:
     void Save(PendingAction then = PendingAction::None);
     void SaveAs(PendingAction then = PendingAction::None);
     void ShowOpenDialog();
+    void ShowOpenProjectDialog();
+    void StartDialog(const FileDialogDesc& desc, DialogKind kind);
 
     MeshBoundsLookup GetMeshBoundsLookup() const;
     std::vector<Entity> GetSelectedEntities() const
@@ -142,6 +182,11 @@ private:
     std::unique_ptr<class InspectorPanel> m_inspector;
     std::unique_ptr<class SceneViewPanel> m_sceneView;
     std::unique_ptr<class ConsolePanel> m_console;
+    std::unique_ptr<class AssetBrowserPanel> m_assetBrowser;
+
+    AssetGuid m_selectedAsset;
+    u64 m_assetSelectionVersion = 0; // the object selection's version when the asset was selected
+    fs::Path m_pendingPath;
 
     bool m_layoutBuilt = false;
     bool m_resetLayout = false;
@@ -162,7 +207,7 @@ private:
         std::optional<fs::Path> path;
     };
     std::shared_ptr<DialogResult> m_dialog;
-    bool m_dialogIsSave = false;
+    DialogKind m_dialogKind = DialogKind::OpenScene;
     PendingAction m_afterDialog = PendingAction::None;
     bool m_quitConfirmed = false;
 

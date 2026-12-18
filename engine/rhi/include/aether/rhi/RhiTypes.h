@@ -66,16 +66,28 @@ enum class Format : u8
     R16_UINT,
     D32_FLOAT,
     D24_UNORM_S8_UINT,
+    R8_UNORM,
+    // Block-compressed (4x4 pixel blocks); sampled only.
+    BC1_UNORM,
+    BC1_SRGB,
+    BC3_UNORM,
+    BC3_SRGB,
+    BC4_UNORM,
+    BC5_UNORM,
+    BC6H_UF16,
+    BC7_UNORM,
+    BC7_SRGB,
     Count,
 };
 
 struct FormatInfo
 {
     std::string_view name;
-    u32 bytesPerPixel = 0;
+    u32 bytesPerPixel = 0; // bytes per 4x4 block for compressed formats
     bool isDepth = false;
     bool hasStencil = false;
     bool isSrgb = false;
+    bool isCompressed = false;
 };
 
 const FormatInfo& GetFormatInfo(Format format);
@@ -86,6 +98,9 @@ inline bool IsDepthFormat(Format format)
 
 // Bytes per row of a texture copied into a buffer, rounded up to kTextureCopyPitchAlignment.
 u32 GetTextureCopyRowPitch(Format format, u32 width);
+// Tightly packed bytes per row (of 4x4 blocks, for compressed formats) and the number of such rows.
+u32 GetTightRowPitch(Format format, u32 width);
+u32 GetRowCount(Format format, u32 height);
 
 enum class MemoryType : u8
 {
@@ -130,6 +145,13 @@ struct ClearValue
     u8 stencil = 0;
 
     friend constexpr bool operator==(const ClearValue&, const ClearValue&) = default;
+};
+
+// The initial contents of one mip level, rows (of blocks) `rowPitch` bytes apart (0 = tightly packed).
+struct TextureSubresourceData
+{
+    const void* data = nullptr;
+    u32 rowPitch = 0;
 };
 
 struct TextureDesc

@@ -26,7 +26,7 @@ namespace aether
 //   Scene scene("Level 1");
 //   Entity ship = scene.CreateEntity("Ship");
 //   scene.GetTransform(ship).position = {0, 1, 0};
-//   scene.Add<MeshRenderer>(ship).mesh = AssetRef("builtin/Cube");
+//   scene.Add<MeshRenderer>(ship).mesh = AssetRef(builtin::kCube);
 //   Entity turret = scene.CreateEntity("Turret", ship);
 //   scene.Each<MeshRenderer>([&](Entity e, MeshRenderer& mesh) { ... });
 //

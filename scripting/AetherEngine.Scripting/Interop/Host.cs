@@ -20,7 +20,8 @@ namespace AetherEngine.Interop
             {
                 NativeApi* native = (NativeApi*)nativeApi;
                 ManagedApi* managed = (ManagedApi*)managedApi;
-                if (native->Size != (uint)sizeof(NativeApi) || native->Version != Native.InteropVersion)
+                if (native->Size != (uint)sizeof(NativeApi) || native->Version != Native.InteropVersion ||
+                    native->AssetRefSize != (uint)sizeof(AssetRef))
                 {
                     return 10; // the engine and AetherEngine.Scripting.dll come from different builds
                 }

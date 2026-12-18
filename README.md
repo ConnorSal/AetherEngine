@@ -57,7 +57,7 @@ ctest --preset windows-dev          # run the unit tests and the window smoke te
 .\build\windows-dev\bin\HelloScene.exe      # sample: a scene saved as text, loaded back and drawn (milestone 3)
 .\build\windows-dev\bin\HelloRender.exe     # sample: lit 3D meshes and 2D sprites (milestone 2)
 .\build\windows-dev\bin\HelloWindow.exe     # sample: window + main loop, logs FPS every second
-.\build\windows-dev\bin\AetherEditor.exe    # the editor (milestone 4); press F1 inside for the controls
+.\build\windows-dev\bin\AetherEditor.exe    # the editor; press F1 inside for the controls
 ```
 
 Or all three steps at once: `cmake --workflow --preset windows-dev`.
@@ -80,6 +80,18 @@ Useful switches for any app: `--max-frames N` (exit after N frames), `--log-leve
 Renderer switches: `--warp` (software rasterizer), `--no-vsync`, `--d3d-debug` and `--gpu-validation` (both on
 by default in Debug builds; `--no-d3d-debug` turns them off).
 Logs also go to `build/<preset>/bin/Logs/<AppName>.log`.
+
+## Projects and assets
+
+The editor works on a project: a folder with `Assets/` (your source files) and `Library/` (the import cache,
+generated). It opens `samples/SampleProject` the first time; File > Open Project picks another folder (an
+empty folder becomes a new project), and `AetherEditor.exe --project <folder>` opens one directly.
+
+Copy glTF/GLB, FBX, PNG/JPG/TGA/HDR, WAV/OGG/MP3 or TTF/OTF files into `Assets/` (in Explorer, while the
+editor runs): they are imported within a second and show up in the Assets panel. Each gets a `.meta` file
+holding its GUID and import settings; commit both. Drag models into the Scene view, drop materials and
+textures onto objects or onto fields in the Inspector. Edit a file (save a texture in your paint program) and
+the scene updates without a restart.
 
 ## C# scripts
 
@@ -119,8 +131,11 @@ engine/       C++ engine, one static library per layer
   scene/      Aether::Scene     game objects, transform hierarchy, components, scene files
   scenerender/ Aether::SceneRender draws scenes with the renderer
   scripting/  Aether::Scripting the CoreCLR host (nethost/hostfxr), binding layer, script components, hot reload
+  jobs/       Aether::Jobs      job system (worker threads, dependencies, ParallelFor)
+  assets/     Aether::Assets    asset GUIDs, importers, the import cache and the asset database
 editor/       the editor: core/ (undo, selection, gizmo maths; no UI), src/ (Dear ImGui panels), shaders/
 scripting/    C# engine API (AetherEngine.Scripting) and Aether.Scripts.props for script projects
-samples/      sample applications (HelloWindow, HelloRender, HelloScene, HelloScripts with its C# scripts)
+samples/      sample applications (HelloWindow, HelloRender, HelloScene, HelloScripts with its C# scripts) and
+              SampleProject (the editor's sample project: models, textures, audio, a font, a demo scene)
 tests/        doctest unit tests for the engine modules and the editor
 ```

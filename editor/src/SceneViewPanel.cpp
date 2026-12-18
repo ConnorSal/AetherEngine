@@ -1,3 +1,4 @@
+#include <aether/core/Log.h>
 #include <aether/math/Common.h>
 
 #include "ImGuiRenderer.h"
@@ -6,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <format>
 
 namespace aether::editor
@@ -216,6 +218,46 @@ void SceneViewPanel::Draw()
                            ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight |
                                ImGuiButtonFlags_MouseButtonMiddle);
     const bool hovered = ImGui::IsItemHovered();
+
+    // Assets dropped on the view: models and meshes are placed where the mouse points on the ground (or at
+    // the pivot when it points at the sky), materials and textures go onto the object under the mouse.
+    if (ImGui::BeginDragDropTarget())
+    {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kAssetPayload))
+        {
+            AssetGuid guid;
+            std::memcpy(&guid, payload->Data, sizeof(AssetGuid));
+            const SceneView dropView(m_camera.GetViewMatrix(), m_camera.GetProjectionMatrix(m_aspect),
+                                     ToVec(imageMin), {size.x, size.y});
+            const Vec2 mouse = ToVec(ImGui::GetIO().MousePos);
+            const assets::AssetType type = m_editor.GetAssetType(guid);
+            if (type == assets::AssetType::Model || type == assets::AssetType::Mesh)
+            {
+                const Ray ray = dropView.ScreenToRay(mouse);
+                Vec3 position = m_camera.GetPivot();
+                if (ray.direction.y < -1e-4f)
+                {
+                    const f32 t = -ray.origin.y / ray.direction.y;
+                    if (t > 0.0f && t < 500.0f)
+                    {
+                        position = ray.At(t);
+                    }
+                }
+                m_editor.InstantiateAsset(guid, {}, position);
+            }
+            else
+            {
+                const Entity target =
+                    PickEntity(m_editor.GetScene(), dropView, mouse, m_editor.GetMeshBoundsLookup());
+                if (!target || !m_editor.AssignAsset(target, guid))
+                {
+                    AE_LOG_INFO("Editor", "Drop {} onto an object with a Mesh Renderer or Sprite Renderer",
+                                m_editor.GetAssetName(guid));
+                }
+            }
+        }
+        ImGui::EndDragDropTarget();
+    }
 
     const SceneView view(m_camera.GetViewMatrix(), m_camera.GetProjectionMatrix(m_aspect), ToVec(imageMin),
                          {size.x, size.y});

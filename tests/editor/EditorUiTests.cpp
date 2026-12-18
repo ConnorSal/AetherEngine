@@ -3,6 +3,7 @@
 // asserts (mismatched Begin/End, ID clashes, ...) and crashes in the panels.
 #include <aether/scene/Components.h>
 
+#include "../assets/AssetTestUtils.h"
 #include <doctest/doctest.h>
 #include <Editor.h>
 #include <imgui.h>
@@ -127,8 +128,18 @@ TEST_SUITE("Editor")
     TEST_CASE("Editor UI survives clicks and drags everywhere")
     {
         RegisterSceneTypes();
+        // With a project, so the Assets panel has folders and tiles to click and drag.
+        tests::TempProject project;
+        project.Add({"checker.png", "quad.gltf", "quad.bin"});
+        project.Add({"box.fbx"}, "Models");
+        assets::AssetDatabase database;
+        REQUIRE(database.Open(project.root, tests::TestDatabaseDesc()));
+        REQUIRE(database.WaitForImports());
+        database.Update();
         ImGuiTestContext imgui;
-        Editor editor(EditorServices{});
+        EditorServices services;
+        services.assets = &database;
+        Editor editor(std::move(services));
         ImGuiIO& io = ImGui::GetIO();
         imgui.Frame(editor);
         imgui.Frame(editor);
@@ -170,5 +181,67 @@ TEST_SUITE("Editor")
         io.AddKeyEvent(ImGuiMod_Ctrl, false);
         imgui.Frame(editor);
         CHECK(editor.GetScene().GetEntityCount() > 0);
+    }
+
+    TEST_CASE("Editor UI with a project: the Assets panel, asset Inspector and placing assets")
+    {
+        RegisterSceneTypes();
+        tests::TempProject project;
+        project.Add({"checker.png", "quad.gltf", "quad.bin", "beep.wav", "sky.hdr"});
+        project.Add({"box.fbx"}, "Models");
+        assets::AssetDatabase database;
+        REQUIRE(database.Open(project.root, tests::TestDatabaseDesc()));
+        REQUIRE(database.WaitForImports());
+        database.Update();
+
+        ImGuiTestContext imgui;
+        EditorServices services;
+        services.assets = &database;
+        Editor editor(std::move(services));
+        imgui.Frame(editor);
+        imgui.Frame(editor);
+
+        // Every asset in the Inspector in turn: files and what is inside them.
+        for (const auto& record : database.GetRecords())
+        {
+            for (const assets::SubAsset& sub : record->assets)
+            {
+                editor.SelectAsset(sub.guid);
+                imgui.Frame(editor);
+                CHECK(editor.GetSelectedAsset() == sub.guid);
+            }
+        }
+
+        // A model placed in the scene, undone and redone.
+        Scene& scene = editor.GetScene();
+        const usize before = scene.GetEntityCount();
+        const assets::AssetRecord* quad = database.FindByPath("quad.gltf");
+        REQUIRE(quad);
+        const Entity placed = editor.InstantiateAsset(quad->guid, {}, Vec3{1.0f, 0.0f, 2.0f});
+        REQUIRE(placed);
+        CHECK(scene.GetEntityCount() > before);
+        CHECK(scene.GetTransform(placed).position.z == doctest::Approx(2.0f));
+        CHECK(editor.GetSelectedAsset() == AssetGuid{}); // selecting the new object ends the asset view
+        imgui.Frame(editor);
+        editor.Undo();
+        imgui.Frame(editor);
+        CHECK(editor.GetScene().GetEntityCount() == before);
+        editor.Redo();
+        imgui.Frame(editor);
+        CHECK(editor.GetScene().GetEntityCount() > before);
+
+        // A texture onto the default cube's MeshRenderer, as one undo step.
+        const Entity cube = editor.GetScene().FindByName("Cube");
+        REQUIRE(cube);
+        const assets::AssetRecord* checker = database.FindByPath("checker.png");
+        REQUIRE(checker);
+        CHECK(editor.AssignAsset(cube, checker->guid));
+        CHECK(editor.GetScene().TryGet<MeshRenderer>(cube)->baseColorTexture.guid == checker->guid);
+        CHECK_FALSE(editor.AssignAsset(editor.GetScene().FindByName("Main Camera"), checker->guid));
+        editor.Undo();
+        CHECK_FALSE(editor.GetScene().TryGet<MeshRenderer>(cube)->baseColorTexture.IsSet());
+        editor.GetDocument().GetSelection().Set(editor.GetScene().GetId(cube));
+        imgui.Frame(editor);
+        imgui.Frame(editor);
     }
 }

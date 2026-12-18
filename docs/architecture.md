@@ -25,13 +25,15 @@ Each layer calls only the layer below it.
 | `Aether::Reflection`| `engine/reflection` | Core                          | 3         |
 | `Aether::Runtime`   | `engine/runtime`    | Core, Platform, Render        | 1         |
 | `Aether::Scene`     | `engine/scene`      | Core, Platform, Reflection    | 3         |
-| `Aether::SceneRender`| `engine/scenerender`| Scene, Render                | 3         |
+| `Aether::Jobs`      | `engine/jobs`       | Core                          | 6         |
+| `Aether::Assets`    | `engine/assets`     | Core, Platform, Reflection, Jobs; cgltf, ufbx, stb, miniaudio, xxHash, DirectXTex (private) | 6 |
+| `Aether::SceneRender`| `engine/scenerender`| Scene, Render, Assets        | 3         |
 | `Aether::Scripting` | `engine/scripting`  | Scene, nethost (private)      | 5         |
 | `HelloScripts`      | `samples/`          | Engine, C# scripts            | 5         |
 | `HelloScene`        | `samples/`          | Engine                        | 3         |
 | `HelloRender`       | `samples/`          | Engine                        | 2         |
 | `Aether::Engine`    | `engine/`           | umbrella over all engine libs | 1         |
-| `Aether::EditorCore`| `editor/core`       | Scene, Platform               | 4         |
+| `Aether::EditorCore`| `editor/core`       | Scene, Assets, Platform       | 4         |
 | `Aether::EditorLib` | `editor/src`        | EditorCore, Engine, Dear ImGui| 4         |
 | `AetherEditor`      | `editor/`           | EditorLib                     | 1         |
 | `HelloWindow`       | `samples/`          | Engine                        | 1         |
@@ -39,7 +41,7 @@ Each layer calls only the layer below it.
 | `AetherScriptingApi`| `scripting/`        | .NET 10 SDK (`dotnet build`)  | 5         |
 
 Modules planned for later milestones slot in as more `engine/<module>` libraries, each added with
-`aether_add_module()`: `jobs`, `assets`, `input`, `physics`,
+`aether_add_module()`: `input`, `physics`,
 `audio`, `animation`, `vfx`, `ui`. The rule stays the same: a module may only
 link modules from a lower layer, and engine code never links editor code (spec: the player build leaves out
 all editor code).
@@ -193,6 +195,47 @@ highest-priority Camera, the first directional Light, every MeshRenderer and Spr
 `AssetRef`s through names the application registered (`builtin/Cube`, `builtin/Sphere`, `builtin/Plane` built
 in; real asset GUIDs in milestone 6) and submits them.
 
+## Jobs
+
+`jobs::JobSystem` (`engine/jobs`): a pool of worker threads (one per core, minus the main thread). `Schedule`
+takes a function and the jobs it must wait for and returns a handle; `Wait` runs other queued jobs while it
+waits, so jobs may wait on jobs without deadlocking; `ParallelFor` splits a range into chunks. `Default()` is
+the process-wide pool. Asset imports run on it, and so does block compression (in strips of rows).
+
+## Assets
+
+`engine/assets` is the asset pipeline **(spec: every asset gets a stable GUID, the import cache is
+content-addressed, a file watcher re-imports changed files)**.
+
+- **Projects.** A project is a folder with `Assets/` (the source files, kept in Git) and `Library/` (generated,
+  ignored by the project's `.gitignore`). `samples/SampleProject` is one.
+- **GUIDs.** Each source file gets `<file>.meta` (YAML) with a random 128-bit `guid`, its `importer` and its
+  import `settings`. Assets inside a file (a model's meshes and materials, a font's atlas) get
+  `AssetGuid::Derive(file GUID, name)`, so they are stable too. Renaming or moving a file in the editor moves
+  its `.meta`; a file moved outside the editor without its `.meta` keeps its GUID when its contents match a file
+  that disappeared in the same scan. A copied `.meta` (two files, one GUID) gets a new GUID with a warning.
+- **Importers** (`IAssetImporter`, `ImporterRegistry`) turn a source file into artifacts (`AssetData.h`: plain
+  structs with a small binary encoding): `Texture` (PNG, JPG, TGA, BMP, HDR via stb_image; mips via
+  stb_image_resize2; BC7 for colour, BC5 for normal maps, BC4 for single channels, BC6H for HDR, compressed by
+  DirectXTex on the job system; uncompressed RGBA8/R8/RGBA16F on request), `Gltf` (cgltf: meshes, PBR
+  materials, embedded and external textures, the node hierarchy), `Fbx` (ufbx, converted to metres and +Y up),
+  `Font` (TTF/OTF to a single-channel signed distance field atlas with glyph metrics and kerning), `Audio` (WAV,
+  OGG, MP3, FLAC: probed with miniaudio and stored encoded, decoded at playback in milestone 7) and `Scene`.
+  Settings types are reflected, so the Inspector edits them. ufbx is not in vcpkg: `cmake/AetherUfbx.cmake`
+  downloads its two files (pinned by tag and SHA-256) at configure time.
+- **Cache.** `Library/ImportCache/<xx>/<key>.bin` holds the artifacts of one import. The key is an XXH3-128
+  hash of the importer name and version, the file's GUID, its settings, its bytes, the GUIDs of the assets it
+  refers to and the hashes of files it reads (a glTF's `.bin`). Same inputs, same key: switching branches back
+  and forth or reverting a change imports nothing. `Library/AssetIndex.yaml` remembers what each file was
+  imported from, so a restart does not hash every file again.
+- **AssetDatabase** scans the project, queues imports on the job system and applies their results on the main
+  thread in `Update()`, which also polls the files (twice in a row the same size and time before a change is
+  imported, so half-written files are not read). It implements `IAssetProvider`: `LoadArtifact(guid)`,
+  `GetArtifactVersion(guid)` (bumped on every re-import) and `GetAssetType(guid)`.
+- **Drawing.** `SceneRenderer` resolves each `AssetRef` from what the application registered (the built-in
+  meshes) and then from the provider, loading GPU meshes and textures on first use and again when the
+  artifact version changes: that is the hot reload.
+
 ## C# scripting
 
 **(spec)** .NET 10 CoreCLR hosted through `nethost`/`hostfxr`, a binding layer of function pointers both ways,
@@ -251,7 +294,14 @@ Three layers, so the player build (and engine code) never links editor code **(s
 - `editor/src` (`Aether::EditorLib`): the Dear ImGui backends (`ImGuiRenderer`, `ImGuiPlatform`), `Editor`
   (menus, shortcuts, docking layout, file actions) and the panels. ImGui texture IDs are bindless indices + 1,
   so any engine texture can be shown with `ImGui::Image`.
-- `AetherEditor`: `EditorApp` wires the renderer, ImGui, the script engine and the editor into the main loop.
+- Assets (M6): `editor/core/AssetTools.h` lists folders and assets for the Assets panel, the choices for asset
+  fields, and turns a model into game objects (`InstantiateModel`); the Assets panel (`AssetBrowserPanel`) shows
+  tiles with texture thumbnails and drags assets (payload `AE_ASSET`, one `AssetGuid`) into the Scene view,
+  the Hierarchy and asset fields. Selecting an asset shows its import settings in the Inspector (Apply writes
+  the `.meta` and re-imports).
+- `AetherEditor`: `EditorApp` wires the renderer, ImGui, the script engine, the project's `AssetDatabase` and
+  the editor into the main loop. It opens `--project <folder>`, else the last project (`AetherEditor.project`
+  next to the executable), else `samples/SampleProject`, and starts in the project's first scene.
   Script components appear in Add Component under their class name; the Scripts menu (Ctrl+R) reloads them. The panel layout
   is kept in `AetherEditor.ini` next to the executable.
 
@@ -303,7 +353,9 @@ come later behind the same API).
 vcpkg in manifest mode, pinned by the registry baseline in `vcpkg-configuration.json` (works with both a vcpkg clone and the copy bundled with Visual Studio), triplet `x64-windows` (dynamic CRT,
 DLLs copied next to each executable after build). The .NET 10 SDK is not a vcpkg package: CMake finds `dotnet`
 and takes nethost from the SDK. Current: SDL3, doctest, DirectX-Headers, the D3D12 Agility
-SDK (`directx12-agility`) and DXC (`directx-dxc`, build-time only). Dear ImGui (`imgui[docking-experimental]`, M4). Planned, per the spec: cgltf, ufbx, stb (M6), Box2D v3, Jolt (M7), miniaudio (M7).
+SDK (`directx12-agility`) and DXC (`directx-dxc`, build-time only). Dear ImGui (`imgui[docking-experimental]`, M4).
+M6: cgltf, stb, miniaudio (decoding only, for now), xxHash, DirectXTex (vcpkg) and ufbx (downloaded by
+`cmake/AetherUfbx.cmake`). Planned, per the spec: Box2D v3, Jolt (M7).
 
 ## Testing
 
@@ -316,4 +368,7 @@ platform-independent; a `gpu` test renders a scene loaded from text. The editor 
 ImGui context without a window (clicks and drags all over the window, shortcuts), and `gpu` tests draw ImGui
 and the Scene view on WARP. The `scripting` suite hosts the real .NET runtime: it loads
 `tests/scripting/TestScripts` (two versions of one assembly, built into `bin/TestScripts/v1` and `v2`), runs
-script components and hot-reloads between the versions.
+script components and hot-reloads between the versions. The `Assets` suite imports the files in
+`tests/data/assets` (and a copy of the sample project) into temporary projects: GUIDs and `.meta` files, the
+cache, re-imports after edits, renames and moves, settings changes; a `gpu` test draws imported assets and
+checks that a re-import reloads them.

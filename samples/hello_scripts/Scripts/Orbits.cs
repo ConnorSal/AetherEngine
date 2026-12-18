@@ -31,7 +31,7 @@ namespace HelloScripts
                 GameObject orb = GameObject.Create($"Orb {i + 1}");
                 orb.Transform.Scale = new Vector3(0.18f);
                 MeshRenderer renderer = orb.AddMeshRenderer();
-                renderer.Mesh = "builtin/Sphere";
+                renderer.Mesh = AssetRef.Sphere;
                 renderer.BaseColor = colors.Count > 0 ? colors[i % colors.Count] : Color.White;
                 renderer.Roughness = 0.3f;
 

@@ -112,10 +112,15 @@ public:
     void SetVsync(bool enabled);
 
     MeshHandle CreateMesh(const MeshData& mesh, std::string_view debugName = {});
+    MeshHandle CreateMesh(std::span<const MeshVertex> vertices, std::span<const u32> indices,
+                          std::string_view debugName = {});
     void DestroyMesh(MeshHandle mesh);
     // RGBA8 pixels in sRGB, rows tightly packed.
     rhi::TextureHandle CreateTexture(u32 width, u32 height, std::span<const u8> rgba,
                                      std::string_view debugName = {});
+    // Any sampled texture, with every mip level's data (block-compressed formats included).
+    rhi::TextureHandle CreateTexture(const rhi::TextureDesc& desc,
+                                     std::span<const rhi::TextureSubresourceData> mips);
     void DestroyTexture(rhi::TextureHandle texture);
 
     // A texture the scene can be rendered into (SetViewTarget) and that shaders can then sample, such as the

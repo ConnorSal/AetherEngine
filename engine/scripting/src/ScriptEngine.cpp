@@ -579,9 +579,9 @@ std::string* StringOf(void* value, i32 kind)
     {
         return nullptr;
     }
-    if (kind == static_cast<i32>(refl::FieldKind::Asset))
+    if (kind != static_cast<i32>(refl::FieldKind::String))
     {
-        return &static_cast<AssetRef*>(value)->id;
+        return nullptr; // asset references are GUIDs, read in place
     }
     return static_cast<std::string*>(value);
 }
@@ -906,6 +906,7 @@ NativeApi MakeNativeApi()
     api.meshRendererRoughnessOffset = OffsetOf(&MeshRenderer::roughness);
     api.stringSize = static_cast<u32>(sizeof(std::string));
     api.assetRefSize = static_cast<u32>(sizeof(AssetRef));
+    api.meshRendererMaterialOffset = OffsetOf(&MeshRenderer::material);
     api.meshRendererTypeId = refl::TypeIdOf<MeshRenderer>().value;
     api.log = &ApiLog;
     api.isMainThread = &ApiIsMainThread;

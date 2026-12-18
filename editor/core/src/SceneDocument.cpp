@@ -54,7 +54,7 @@ void SceneDocument::NewDefault()
 
     const Entity cube = scene->CreateEntity("Cube");
     MeshRenderer& mesh = scene->Add<MeshRenderer>(cube);
-    mesh.mesh = AssetRef("builtin/Cube");
+    mesh.mesh = AssetRef(builtin::kCube);
     mesh.baseColor = {0.8f, 0.8f, 0.8f, 1.0f};
 
     Reset(std::move(scene), {});

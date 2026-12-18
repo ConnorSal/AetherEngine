@@ -1,0 +1,6 @@
+# AetherEngine asset settings. Keep this file next to its asset, and in version control:
+# the GUID is how scenes refer to the asset.
+guid: 6f3cf61cf0cda8c5d65fc337e22bc306
+importer: Audio
+settings:
+  streaming: false

@@ -28,11 +28,18 @@ namespace AetherEngine
             }
         }
 
-        /// <summary>The mesh, such as "builtin/Cube", "builtin/Sphere" or "builtin/Plane".</summary>
+        /// <summary>The mesh: an imported mesh asset or <see cref="AssetRef.Cube"/>, <see cref="AssetRef.Sphere"/>, <see cref="AssetRef.Plane"/>.</summary>
         public AssetRef Mesh
         {
-            get => new AssetRef(Native.GetString(Data + Native.Api.MeshRendererMeshOffset, FieldKind.Asset));
-            set => Native.SetString(Data + Native.Api.MeshRendererMeshOffset, FieldKind.Asset, value.Id);
+            get => Unsafe.ReadUnaligned<AssetRef>(Data + Native.Api.MeshRendererMeshOffset);
+            set => Unsafe.WriteUnaligned(Data + Native.Api.MeshRendererMeshOffset, value);
+        }
+
+        /// <summary>The material asset. When set, its values are used instead of the inline values below.</summary>
+        public AssetRef Material
+        {
+            get => Unsafe.ReadUnaligned<AssetRef>(Data + Native.Api.MeshRendererMaterialOffset);
+            set => Unsafe.WriteUnaligned(Data + Native.Api.MeshRendererMaterialOffset, value);
         }
 
         /// <summary>The base colour (linear).</summary>

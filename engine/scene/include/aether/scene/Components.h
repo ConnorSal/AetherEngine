@@ -47,13 +47,14 @@ struct Camera
     i32 priority = 0;
 };
 
-// Draws a mesh at the game object's Transform with an inline metallic-roughness material (material assets
-// come with the asset importer in milestone 6).
+// Draws a mesh at the game object's Transform. The material is a material asset (imported with a model) when
+// `material` is set, and the inline metallic-roughness values below otherwise.
 struct MeshRenderer
 {
     AE_REFLECT_TYPE(MeshRenderer);
 
     AssetRef mesh;
+    AssetRef material;                         // none: the inline values below
     Vec4 baseColor = {1.0f, 1.0f, 1.0f, 1.0f}; // linear
     f32 metallic = 0.0f;
     f32 roughness = 0.5f;

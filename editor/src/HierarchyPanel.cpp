@@ -2,6 +2,7 @@
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <cstring>
 
 namespace aether::editor
 {
@@ -130,6 +131,12 @@ void HierarchyPanel::Draw()
                 m_editor.GetDocument().Execute(std::move(command));
             }
         }
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kAssetPayload))
+        {
+            AssetGuid guid;
+            std::memcpy(&guid, payload->Data, sizeof(AssetGuid));
+            m_editor.InstantiateAsset(guid);
+        }
         ImGui::EndDragDropTarget();
     }
     if (ImGui::BeginPopupContextItem("EmptyContext"))
@@ -257,6 +264,21 @@ void HierarchyPanel::DrawEntity(Entity entity)
             if (payload->IsDelivery())
             {
                 HandleDrop(entity, zone);
+            }
+        }
+        // An asset: models and meshes become children, materials and textures go onto the object.
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kAssetPayload))
+        {
+            AssetGuid guid;
+            std::memcpy(&guid, payload->Data, sizeof(AssetGuid));
+            const assets::AssetType type = m_editor.GetAssetType(guid);
+            if (type == assets::AssetType::Model || type == assets::AssetType::Mesh)
+            {
+                m_editor.InstantiateAsset(guid, entity);
+            }
+            else
+            {
+                m_editor.AssignAsset(entity, guid);
             }
         }
         ImGui::EndDragDropTarget();

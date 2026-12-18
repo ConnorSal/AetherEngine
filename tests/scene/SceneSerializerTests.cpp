@@ -44,7 +44,7 @@ void BuildScene(Scene& scene)
     scene.Add<Camera>(camera).fieldOfView = 55.0f;
 
     const Entity player = scene.CreateEntityWithId(EntityId{0x10}, "Player");
-    scene.Add<MeshRenderer>(player).mesh = AssetRef("builtin/Cube");
+    scene.Add<MeshRenderer>(player).mesh = AssetRef(builtin::kCube);
     scene.Get<MeshRenderer>(player).baseColor = {0.9f, 0.35f, 0.1f, 1.0f};
 
     const Entity weapon = scene.CreateEntityWithId(EntityId{0x20}, "Weapon", player);
@@ -95,7 +95,7 @@ TEST_SUITE("SceneSerializer")
         CHECK(text.find("      Follow:\n        target: 0000000000000010\n        distance: 2\n") !=
               std::string::npos);
         CHECK(text.find("name: \"Hat: \\\"fancy\\\"\"") != std::string::npos);
-        CHECK(text.find("mesh: builtin/Cube") != std::string::npos);
+        CHECK(text.find("mesh: 00000000000000000000000000000101") != std::string::npos);
         CHECK(text.find("baseColorTexture: null") != std::string::npos);
     }
 
@@ -132,7 +132,7 @@ TEST_SUITE("SceneSerializer")
         CHECK(roots == std::vector<std::string>{"Main Camera", "Player", "Sun"});
 
         // Component data and the cross-reference, now pointing at the new run-time handle.
-        CHECK(loaded.Get<MeshRenderer>(player).mesh.id == "builtin/Cube");
+        CHECK(loaded.Get<MeshRenderer>(player).mesh.guid == builtin::kCube);
         CHECK(loaded.Get<MeshRenderer>(player).baseColor == Vec4{0.9f, 0.35f, 0.1f, 1.0f});
         CHECK(loaded.Get<Camera>(loaded.FindById(EntityId{0x30})).fieldOfView == 55.0f);
         CHECK(loaded.Get<Follow>(loaded.FindById(EntityId{0x30})).target == player);

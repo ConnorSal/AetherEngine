@@ -33,7 +33,7 @@ Vec2 ViewportCenter()
 
 std::optional<Aabb> UnitCubeBounds(const AssetRef& mesh)
 {
-    if (mesh.id == "builtin/Cube")
+    if (mesh.guid == builtin::kCube)
     {
         return Aabb{{-0.5f, -0.5f, -0.5f}, {0.5f, 0.5f, 0.5f}};
     }
@@ -272,12 +272,12 @@ TEST_SUITE("Editor")
         RegisterSceneTypes();
         Scene scene;
         const Entity front = scene.CreateEntity("Front");
-        scene.Add<MeshRenderer>(front).mesh = AssetRef("builtin/Cube");
+        scene.Add<MeshRenderer>(front).mesh = AssetRef(builtin::kCube);
         scene.GetTransform(front).position = {0.0f, 0.0f, 2.0f};
         const Entity back = scene.CreateEntity("Back");
-        scene.Add<MeshRenderer>(back).mesh = AssetRef("builtin/Cube");
+        scene.Add<MeshRenderer>(back).mesh = AssetRef(builtin::kCube);
         const Entity unknownMesh = scene.CreateEntity("Unknown");
-        scene.Add<MeshRenderer>(unknownMesh).mesh = AssetRef("builtin/Teapot");
+        scene.Add<MeshRenderer>(unknownMesh).mesh = AssetRef(AssetGuid{0x1234, 0x5678});
         scene.GetTransform(unknownMesh).position = {3.0f, 0.0f, 0.0f};
         const Entity light = scene.CreateEntity("Light");
         scene.Add<Light>(light);

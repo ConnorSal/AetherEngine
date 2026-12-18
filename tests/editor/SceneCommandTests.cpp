@@ -64,7 +64,7 @@ struct TestScene
         c = scene.CreateEntity("C");
         scene.GetTransform(b).position = {1.0f, 2.0f, 3.0f};
         scene.GetTransform(b1).position = {0.0f, 1.0f, 0.0f};
-        scene.Add<MeshRenderer>(b1).mesh = AssetRef("builtin/Cube");
+        scene.Add<MeshRenderer>(b1).mesh = AssetRef(builtin::kCube);
         scene.Add<EditorTestAim>(b1).target = c;
         scene.Add<EditorTestAim>(c).target = b1;
         scene.Get<EditorTestAim>(c).extras = {b2, a};

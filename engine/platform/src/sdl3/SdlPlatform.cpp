@@ -5,6 +5,7 @@
 #include "SdlWindow.h"
 #include <SDL3/SDL.h>
 
+#include <cctype>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -463,11 +464,47 @@ void SdlPlatform::ShowFileDialog(const FileDialogDesc& desc, FileDialogCallback 
     {
         SDL_ShowSaveFileDialog(&OnFileDialogDone, userdata, parent, filters, filterCount, defaultLocation);
     }
+    else if (desc.kind == FileDialogKind::Folder)
+    {
+        SDL_ShowOpenFolderDialog(&OnFileDialogDone, userdata, parent, defaultLocation, false);
+    }
     else
     {
         SDL_ShowOpenFileDialog(&OnFileDialogDone, userdata, parent, filters, filterCount, defaultLocation,
                                false);
     }
+}
+
+bool SdlPlatform::OpenPath(const std::filesystem::path& path)
+{
+    // A file:// URL with '/' separators and percent-encoded bytes outside the safe set.
+    const std::u8string utf8 = std::filesystem::absolute(path).generic_u8string();
+    std::string url = "file:///";
+    for (const char8_t c8 : utf8)
+    {
+        const auto c = static_cast<unsigned char>(c8);
+        if (std::isalnum(c) || c == '/' || c == ':' || c == '-' || c == '_' || c == '.' || c == '~')
+        {
+            url += static_cast<char>(c);
+        }
+        else
+        {
+            static constexpr char kHex[] = "0123456789ABCDEF";
+            url += '%';
+            url += kHex[c >> 4];
+            url += kHex[c & 0xF];
+        }
+    }
+    if (url.starts_with("file:////"))
+    {
+        url.erase(7, 1); // POSIX paths already start with '/'
+    }
+    if (!SDL_OpenURL(url.c_str()))
+    {
+        AE_LOG_WARN(kLogCategory, "Could not open {}: {}", url, SDL_GetError());
+        return false;
+    }
+    return true;
 }
 
 std::unique_ptr<IPlatform> CreatePlatform()

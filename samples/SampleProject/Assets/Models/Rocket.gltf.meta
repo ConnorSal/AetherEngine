@@ -1,0 +1,8 @@
+# AetherEngine asset settings. Keep this file next to its asset, and in version control:
+# the GUID is how scenes refer to the asset.
+guid: 51abcf23a36cef38aba674fde7fe0509
+importer: Gltf
+settings:
+  scale: 1
+  importMaterials: true
+  generateNormals: true

@@ -31,6 +31,7 @@ enum class FileDialogKind : u8
 {
     Open,
     Save,
+    Folder, // pick a folder (filters are ignored)
 };
 
 struct FileDialogDesc
@@ -70,6 +71,9 @@ public:
 
     // Shows the OS file dialog without blocking. See FileDialogCallback for where the answer arrives.
     virtual void ShowFileDialog(const FileDialogDesc& desc, FileDialogCallback callback) = 0;
+
+    // Opens a file or folder with the OS (a folder opens in Explorer). False if that failed.
+    virtual bool OpenPath(const std::filesystem::path& path) = 0;
 };
 
 std::unique_ptr<IPlatform> CreatePlatform();

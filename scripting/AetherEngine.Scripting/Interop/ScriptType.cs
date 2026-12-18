@@ -493,7 +493,7 @@ namespace AetherEngine.Interop
                 WriteEnum(value, target);
                 break;
             case FieldKind.Asset:
-                Native.SetString(target, FieldKind.Asset, value is AssetRef asset ? asset.Id : string.Empty);
+                Unsafe.WriteUnaligned(target, value is AssetRef asset ? asset : default);
                 break;
             case FieldKind.Entity:
                 *(uint*)target = value is GameObject gameObject ? gameObject.Handle : 0;
@@ -543,7 +543,7 @@ namespace AetherEngine.Interop
                 };
                 return Enum.ToObject(type, number);
             }
-            case FieldKind.Asset: return new AssetRef(Native.GetString(source, FieldKind.Asset));
+            case FieldKind.Asset: return Unsafe.ReadUnaligned<AssetRef>(source);
             case FieldKind.Entity: return new GameObject(*(uint*)source);
             default: return null;
             }

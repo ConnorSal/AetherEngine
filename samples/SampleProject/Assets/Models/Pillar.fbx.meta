@@ -1,0 +1,8 @@
+# AetherEngine asset settings. Keep this file next to its asset, and in version control:
+# the GUID is how scenes refer to the asset.
+guid: 0ee08c10a74cece5bd7ae19a25fed7e5
+importer: Fbx
+settings:
+  scale: 1
+  importMaterials: true
+  generateNormals: true

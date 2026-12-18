@@ -78,6 +78,26 @@ DXGI_FORMAT ToDxgiFormat(Format format)
         return DXGI_FORMAT_D32_FLOAT;
     case Format::D24_UNORM_S8_UINT:
         return DXGI_FORMAT_D24_UNORM_S8_UINT;
+    case Format::R8_UNORM:
+        return DXGI_FORMAT_R8_UNORM;
+    case Format::BC1_UNORM:
+        return DXGI_FORMAT_BC1_UNORM;
+    case Format::BC1_SRGB:
+        return DXGI_FORMAT_BC1_UNORM_SRGB;
+    case Format::BC3_UNORM:
+        return DXGI_FORMAT_BC3_UNORM;
+    case Format::BC3_SRGB:
+        return DXGI_FORMAT_BC3_UNORM_SRGB;
+    case Format::BC4_UNORM:
+        return DXGI_FORMAT_BC4_UNORM;
+    case Format::BC5_UNORM:
+        return DXGI_FORMAT_BC5_UNORM;
+    case Format::BC6H_UF16:
+        return DXGI_FORMAT_BC6H_UF16;
+    case Format::BC7_UNORM:
+        return DXGI_FORMAT_BC7_UNORM;
+    case Format::BC7_SRGB:
+        return DXGI_FORMAT_BC7_UNORM_SRGB;
     case Format::Count:
         break;
     }
