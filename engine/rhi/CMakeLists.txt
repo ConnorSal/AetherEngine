@@ -23,11 +23,8 @@ aether_add_module(Rhi
         dxgi)
 
 # The Agility SDK runtime (D3D12Core.dll) and its debug layer (d3d12SDKLayers.dll) are copied into a D3D12\
-# folder next to every executable that links Aether::Rhi; AgilitySdk.cpp is compiled into that executable to
-# point the loader at them.
-set(AETHER_AGILITY_EXPORTS "${CMAKE_CURRENT_SOURCE_DIR}/src/d3d12/AgilitySdk.cpp" CACHE INTERNAL "")
+# folder next to every executable that links Aether::Rhi. The device loads them at run time through
+# ID3D12SDKConfiguration1 and falls back to the OS runtime where Windows refuses them.
 get_target_property(_aether_d3d12_core Microsoft::DirectX12-Core IMPORTED_LOCATION_RELEASE)
 get_target_property(_aether_d3d12_layers Microsoft::DirectX12-Layers IMPORTED_LOCATION_DEBUG)
-get_target_property(_aether_dx_headers_include Microsoft::DirectX-Headers INTERFACE_INCLUDE_DIRECTORIES)
-set(AETHER_DIRECTX_HEADERS_INCLUDE "${_aether_dx_headers_include}" CACHE INTERNAL "")
 set(AETHER_AGILITY_DLLS "${_aether_d3d12_core};${_aether_d3d12_layers}" CACHE INTERNAL "")

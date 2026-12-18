@@ -171,6 +171,7 @@ private:
         u32 srv = kInvalidDescriptor;
     };
 
+    void LoadAgilityRuntime();
     bool CreateFactory(bool debug);
     bool CreateDeviceForAdapter(IDXGIAdapter1* adapter);
     bool PickAdapter(bool useWarp);
@@ -192,6 +193,8 @@ private:
     DeviceDesc m_desc;
     DeviceInfo m_info;
 
+    // The Agility SDK runtime from <exe>/D3D12/, when the OS accepts it. Null: the OS's own D3D12 runtime.
+    ComPtr<ID3D12DeviceFactory> m_deviceFactory;
     ComPtr<IDXGIFactory6> m_factory;
     ComPtr<IDXGIAdapter1> m_adapter;
     ComPtr<ID3D12Device> m_device;

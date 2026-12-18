@@ -45,9 +45,6 @@ jobs:
           $dll = Get-ChildItem "$env:RUNNER_TEMP/warp" -Recurse -Filter d3d10warp.dll | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1
           Write-Host "Using $($dll.FullName)"
           Copy-Item $dll.FullName "build/${{ matrix.preset }}/bin/"
-          Get-ChildItem "build/${{ matrix.preset }}/bin" -Recurse -Include *.dll | Select-Object FullName, Length
-          [System.Environment]::OSVersion.Version
-          (Get-Item C:\Windows\System32\d3d12.dll).VersionInfo.FileVersion
 
       - name: Test
         # The window smoke tests are skipped on CI runners (no display, no GPU).

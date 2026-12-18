@@ -39,13 +39,11 @@ function(aether_copy_runtime_dlls target)
     endif()
 endfunction()
 
-# Agility SDK: exports that point the D3D12 loader at <exe folder>/D3D12/, plus the DLLs to put there.
+# Agility SDK: the D3D12 runtime DLLs go to <exe folder>/D3D12/, where the RHI looks for them.
 function(aether_use_d3d12_runtime target)
     if(NOT TARGET AetherRhi)
         return()
     endif()
-    target_sources(${target} PRIVATE "${AETHER_AGILITY_EXPORTS}")
-    target_include_directories(${target} SYSTEM PRIVATE ${AETHER_DIRECTX_HEADERS_INCLUDE})
     add_custom_command(TARGET ${target} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${target}>/D3D12"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ${AETHER_AGILITY_DLLS} "$<TARGET_FILE_DIR:${target}>/D3D12"

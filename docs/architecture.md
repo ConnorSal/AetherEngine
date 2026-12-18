@@ -78,9 +78,9 @@ DXGI headers stay in `src/d3d12`.
 - The device tracks each texture's state; `TextureBarrier(texture, state)` only emits a transition when the
   state changes. Buffers rely on D3D12's implicit promotion and decay.
 - Requirements: feature level 12_0, shader model 6.6 and resource binding tier 3 (any DX12 GPU from about
-  2016 on, with a current driver). The D3D12 **Agility SDK** runtime is copied to `<exe>/D3D12/` and selected by
-  exports compiled into each executable (`AgilitySdk.cpp`), so the same runtime and debug layer are used on
-  every Windows version. `--warp` selects the software rasterizer.
+  2016 on, with a current driver). The D3D12 **Agility SDK** runtime is copied to `<exe>/D3D12/` and loaded at run
+  time through `ID3D12SDKConfiguration1::CreateDeviceFactory`, so the same runtime and debug layer are used on
+  every Windows version that accepts it; elsewhere (Windows Server, old Windows 10) the OS runtime is used. `--warp` selects the software rasterizer.
 - Debug layer and GPU-based validation are on by default in Debug builds (`--d3d-debug`, `--gpu-validation`,
   `--no-d3d-debug` override). Validation messages are forwarded to the log under the `D3D12` category.
 

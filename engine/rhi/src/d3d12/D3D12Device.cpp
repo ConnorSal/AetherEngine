@@ -164,14 +164,47 @@ D3D12Device::~D3D12Device()
     }
 }
 
+void D3D12Device::LoadAgilityRuntime()
+{
+    // Ask for the Agility SDK runtime copied to <exe>/D3D12/ (see engine/rhi/CMakeLists.txt). Unlike the
+    // D3D12SDKVersion export, this fails softly: on an OS that refuses the redistributable (Windows Server,
+    // old Windows 10 builds) we keep the OS runtime instead of losing D3D12 altogether.
+    HMODULE d3d12 = GetModuleHandleW(L"d3d12.dll");
+    const auto getInterface = d3d12 ? reinterpret_cast<PFN_D3D12_GET_INTERFACE>(
+                                          reinterpret_cast<void*>(GetProcAddress(d3d12, "D3D12GetInterface")))
+                                    : nullptr;
+    ComPtr<ID3D12SDKConfiguration1> config;
+    HRESULT hr =
+        getInterface ? getInterface(CLSID_D3D12SDKConfiguration, IID_PPV_ARGS(&config)) : E_NOINTERFACE;
+    if (SUCCEEDED(hr))
+    {
+        hr = config->CreateDeviceFactory(D3D12_SDK_VERSION, ".\\D3D12\\", IID_PPV_ARGS(&m_deviceFactory));
+    }
+    if (SUCCEEDED(hr))
+    {
+        AE_LOG_INFO(kLogCategory, "Using the D3D12 Agility SDK runtime 1.{}", D3D12_SDK_VERSION);
+    }
+    else
+    {
+        m_deviceFactory.Reset();
+        AE_LOG_INFO(kLogCategory,
+                    "Agility SDK runtime not available (HRESULT 0x{:08X}); using the OS D3D12 runtime",
+                    static_cast<u32>(hr));
+    }
+}
+
 bool D3D12Device::Initialize(const DeviceDesc& desc)
 {
     m_desc = desc;
+    LoadAgilityRuntime();
 
     if (desc.enableDebugLayer)
     {
         ComPtr<ID3D12Debug> debug;
-        const HRESULT debugHr = D3D12GetDebugInterface(IID_PPV_ARGS(&debug));
+        const HRESULT debugHr =
+            m_deviceFactory
+                ? m_deviceFactory->GetConfigurationInterface(CLSID_D3D12Debug, IID_PPV_ARGS(&debug))
+                : D3D12GetDebugInterface(IID_PPV_ARGS(&debug));
         if (SUCCEEDED(debugHr))
         {
             debug->EnableDebugLayer();
@@ -298,7 +331,10 @@ bool D3D12Device::CreateDeviceForAdapter(IDXGIAdapter1* adapter)
     const std::string name = ToUtf8(adapterDesc.Description);
 
     ComPtr<ID3D12Device> device;
-    const HRESULT hr = D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&device));
+    const HRESULT hr =
+        m_deviceFactory
+            ? m_deviceFactory->CreateDevice(adapter, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&device))
+            : D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&device));
     if (FAILED(hr))
     {
         AE_LOG_WARN(kLogCategory,
