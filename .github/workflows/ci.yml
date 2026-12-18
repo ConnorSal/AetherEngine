@@ -35,8 +35,19 @@ jobs:
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
 
+      - name: Get WARP
+        # The 'gpu' tests render on WARP, the software rasterizer. The one built into Windows Server is too old
+        # for shader model 6.6, so put the current one from NuGet next to the test executable.
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Direct3D.WARP -OutFile "$env:RUNNER_TEMP/warp.zip"
+          Expand-Archive "$env:RUNNER_TEMP/warp.zip" "$env:RUNNER_TEMP/warp"
+          $dll = Get-ChildItem "$env:RUNNER_TEMP/warp" -Recurse -Filter d3d10warp.dll | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1
+          Write-Host "Using $($dll.FullName)"
+          Copy-Item $dll.FullName "build/${{ matrix.preset }}/bin/"
+
       - name: Test
-        # The window smoke test is skipped on CI runners.
+        # The window smoke tests are skipped on CI runners (no display, no GPU).
         run: ctest --preset ${{ matrix.preset }} --label-exclude smoke
 
   format:

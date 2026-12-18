@@ -297,13 +297,13 @@ bool D3D12Device::CreateDeviceForAdapter(IDXGIAdapter1* adapter)
     ComPtr<ID3D12Device> device;
     if (FAILED(D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&device))))
     {
-        AE_LOG_INFO(kLogCategory, "Skipping adapter '{}': no Direct3D 12 feature level 12_0", name);
+        AE_LOG_WARN(kLogCategory, "Skipping adapter '{}': no Direct3D 12 feature level 12_0", name);
         return false;
     }
     m_device = device;
     if (!CheckFeatures())
     {
-        AE_LOG_INFO(kLogCategory, "Skipping adapter '{}': missing required features", name);
+        AE_LOG_WARN(kLogCategory, "Skipping adapter '{}': missing required features", name);
         m_device.Reset();
         return false;
     }
@@ -359,14 +359,15 @@ bool D3D12Device::CheckFeatures()
             m_device->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &shaderModel, sizeof(shaderModel))) ||
         shaderModel.HighestShaderModel < D3D_SHADER_MODEL_6_6)
     {
-        AE_LOG_INFO(kLogCategory, "Shader model 6.6 is not supported");
+        AE_LOG_WARN(kLogCategory, "Shader model 6.6 is not supported (highest: 0x{:X})",
+                    static_cast<u32>(shaderModel.HighestShaderModel));
         return false;
     }
     D3D12_FEATURE_DATA_D3D12_OPTIONS options{};
     if (FAILED(m_device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS, &options, sizeof(options))) ||
         options.ResourceBindingTier < D3D12_RESOURCE_BINDING_TIER_3)
     {
-        AE_LOG_INFO(kLogCategory, "Resource binding tier 3 is not supported");
+        AE_LOG_WARN(kLogCategory, "Resource binding tier 3 is not supported");
         return false;
     }
     return true;
