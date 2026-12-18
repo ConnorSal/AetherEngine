@@ -5,7 +5,9 @@
 #       <module>/include/aether/<module>/ and are included as <aether/<module>/Header.h>.
 #
 #   aether_add_executable(<Name> SOURCES ... [DEPS ...] [FOLDER <ide folder>])
-#       Executable that copies its runtime DLLs next to itself after each build.
+#       Executable that copies its runtime DLLs next to itself after each build. When the renderer is part
+#       of the build it also gets the D3D12 Agility SDK runtime (in a D3D12\ subfolder) and the compiled
+#       shaders (in shaders\).
 
 function(aether_configure_target target folder)
     aether_set_compile_options(${target})
@@ -37,6 +39,29 @@ function(aether_copy_runtime_dlls target)
     endif()
 endfunction()
 
+# Agility SDK: exports that point the D3D12 loader at <exe folder>/D3D12/, plus the DLLs to put there.
+function(aether_use_d3d12_runtime target)
+    if(NOT TARGET AetherRhi)
+        return()
+    endif()
+    target_sources(${target} PRIVATE "${AETHER_AGILITY_EXPORTS}")
+    target_include_directories(${target} SYSTEM PRIVATE ${AETHER_DIRECTX_HEADERS_INCLUDE})
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${target}>/D3D12"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${AETHER_AGILITY_DLLS} "$<TARGET_FILE_DIR:${target}>/D3D12"
+        VERBATIM)
+endfunction()
+
+function(aether_use_shaders target)
+    if(NOT TARGET AetherShaders)
+        return()
+    endif()
+    add_dependencies(${target} AetherShaders)
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${AETHER_SHADER_OUTPUT_DIR}" "$<TARGET_FILE_DIR:${target}>/shaders"
+        VERBATIM)
+endfunction()
+
 function(aether_add_executable name)
     cmake_parse_arguments(ARG "" "FOLDER" "SOURCES;DEPS" ${ARGN})
     add_executable(${name} ${ARG_SOURCES})
@@ -46,6 +71,8 @@ function(aether_add_executable name)
     endif()
     aether_configure_target(${name} "${ARG_FOLDER}")
     aether_copy_runtime_dlls(${name})
+    aether_use_d3d12_runtime(${name})
+    aether_use_shaders(${name})
     if(MSVC)
         set_target_properties(${name} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${name}>")
     endif()

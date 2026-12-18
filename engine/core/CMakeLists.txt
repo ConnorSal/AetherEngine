@@ -2,6 +2,8 @@ aether_add_module(Core
     SOURCES
         include/aether/core/Assert.h
         include/aether/core/Base.h
+        include/aether/core/Handle.h
+        include/aether/core/LinearAllocator.h
         include/aether/core/Log.h
         include/aether/core/LogSinks.h
         include/aether/core/Types.h

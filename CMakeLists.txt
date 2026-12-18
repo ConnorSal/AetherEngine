@@ -1,5 +1,6 @@
 # AetherEngine - root build script.
-# Targets are layered: Aether::Core <- Aether::Platform <- Aether::Runtime (= Aether::Engine)
+# Targets are layered: Aether::Core <- Aether::Platform <- Aether::Rhi <- Aether::Render, plus Aether::Runtime
+# (all bundled as Aether::Engine)
 # and editor/, samples/, tests/ and scripting/ build on top of them.
 cmake_minimum_required(VERSION 3.28)
 
@@ -22,6 +23,7 @@ include(AetherOptions)
 include(AetherCompilerOptions)
 include(AetherTargets)
 include(AetherFormat)
+include(AetherShaders)
 
 if(NOT WIN32)
     message(WARNING
