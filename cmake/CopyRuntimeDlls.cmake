@@ -1,4 +1,4 @@
-# cmake -DAETHER_DLLS=<a.dll|b.dll|...> -DAETHER_DESTINATION=<folder> -P CopyRuntimeDlls.cmake
+# cmake -DAETHER_DLLS=<a.dll*b.dll*...> -DAETHER_DESTINATION=<folder> -P CopyRuntimeDlls.cmake
 #
 # Copies each DLL into the destination unless an identical file is already there. Parallel post-build steps of
 # different executables copy the same DLLs into the shared bin/ folder, so a copy can find the file open in
@@ -6,7 +6,7 @@
 if(NOT AETHER_DLLS)
     return()
 endif()
-string(REPLACE "|" ";" _dlls "${AETHER_DLLS}")
+string(REPLACE "*" ";" _dlls "${AETHER_DLLS}")
 foreach(_dll IN LISTS _dlls)
     get_filename_component(_name "${_dll}" NAME)
     set(_target "${AETHER_DESTINATION}/${_name}")

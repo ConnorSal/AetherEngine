@@ -29,12 +29,13 @@ endfunction()
 
 # Copies the DLLs an executable needs next to it. Every executable shares bin/, so several post-build steps
 # may copy the same DLL at once: cmake/CopyRuntimeDlls.cmake skips files that are already in place and retries
-# when another build step holds the file.
+# when another build step holds the file. The DLLs are joined with '*' (never in a path, and not special to
+# cmd.exe the way '|' is).
 function(aether_copy_runtime_dlls target)
     if(WIN32)
         add_custom_command(TARGET ${target} POST_BUILD
             COMMAND ${CMAKE_COMMAND}
-                "-DAETHER_DLLS=$<JOIN:$<TARGET_RUNTIME_DLLS:${target}>,|>"
+                "-DAETHER_DLLS=$<JOIN:$<TARGET_RUNTIME_DLLS:${target}>,*>"
                 "-DAETHER_DESTINATION=$<TARGET_FILE_DIR:${target}>"
                 -P "${PROJECT_SOURCE_DIR}/cmake/CopyRuntimeDlls.cmake"
             VERBATIM)
