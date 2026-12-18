@@ -3,7 +3,7 @@
 1. **Repository skeleton, CMake, platform window and loop, logging, math, and tests.** Done.
 2. **DX12 RHI and render graph drawing a lit 3D mesh and a 2D sprite.** Done.
 3. **Scene, game objects, transforms, reflection, and saving and loading scenes as text.** Done.
-4. Editor shell with Hierarchy, Inspector, Scene view gizmos and undo.
+4. **Editor shell with Hierarchy, Inspector, Scene view gizmos and undo.** Done.
 5. CoreCLR hosting, the C# API, script components and hot reload.
 6. Asset importer with GUIDs and the cache.
 7. Input, then physics in 2D and 3D, then audio.
@@ -39,9 +39,20 @@ Out of scope for v1: other platforms, tilemaps, a profiler, navigation and AI, n
 - `engine/scenerender` (`Aether::SceneRender`): `SceneRenderer` draws a scene's components with the renderer.
 - Sample `HelloScene`: builds a scene, saves it, loads it back, renders it and reloads the file when it changes.
 
-## Milestone 4 plan (next)
+## Milestone 4 (done)
 
-- Dear ImGui in the editor, docked panels: Hierarchy, Inspector (drawn from reflection), Scene view with
-  gizmos, Console (the log ring buffer).
-- Undo and redo as commands over scene changes; edits of several selected objects.
-- Open and save scenes from the editor.
+- Dear ImGui (docking branch, from vcpkg) in the editor with our own backends: a renderer backend on the RHI
+  (`editor/shaders/ImGui.hlsl`, drawn in the renderer's overlay pass) and a platform backend fed by the engine's
+  keyboard, mouse and text events.
+- Docked panels: Hierarchy (tree, multi-select, drag to re-parent and reorder, rename, search), Inspector
+  (fields drawn from reflection: numbers, vectors, colours, enums, asset references, object references, lists
+  and nested structs; add, remove and reset components; edits of several selected objects with mixed values),
+  Scene view (the scene rendered into its own target, fly and orbit camera, click picking, grid, icons, and
+  move, rotate and scale gizmos in world or local space with snapping), Console (the log ring buffer, filters).
+- Undo and redo as commands over scene changes (`editor/core`, no ImGui, tested on every platform); a
+  continuous drag or edit is one step.
+- New, open, save and save as from the editor with native file dialogs and an unsaved-changes prompt.
+
+## Milestone 5 plan (next)
+
+- CoreCLR hosting through `nethost`, the C# engine API, script components and hot reload.

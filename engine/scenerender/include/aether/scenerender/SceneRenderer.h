@@ -3,6 +3,7 @@
 #include <aether/render/Renderer.h>
 #include <aether/scene/Scene.h>
 
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -32,11 +33,20 @@ public:
 
     // The meshes are owned by the renderer and freed when it shuts down.
     void RegisterBuiltinMeshes();
-    void RegisterMesh(std::string_view assetId, render::MeshHandle mesh);
+    // `bounds` lets the editor pick the mesh with the mouse.
+    void RegisterMesh(std::string_view assetId, render::MeshHandle mesh,
+                      std::optional<render::MeshBounds> bounds = std::nullopt);
     void RegisterTexture(std::string_view assetId, rhi::TextureHandle texture);
 
-    // Updates the scene's world transforms and submits this frame's camera, light and draws.
-    void Submit(Scene& scene);
+    // Updates the scene's world transforms and submits this frame's camera, light and draws. With
+    // `cameraOverride` (the editor's Scene view camera) the scene's own Camera components are only used for
+    // the clear colour.
+    void Submit(Scene& scene, const render::Camera* cameraOverride = nullptr);
+
+    // Bounds of a registered mesh, if they were given when it was registered.
+    std::optional<render::MeshBounds> FindMeshBounds(const AssetRef& asset) const;
+    // Every registered mesh ID, sorted (the Inspector offers them).
+    std::vector<std::string> GetMeshIds() const;
 
     struct Stats
     {
@@ -61,7 +71,13 @@ private:
     void WarnOnce(std::string_view kind, const AssetRef& asset);
 
     render::Renderer& m_renderer;
-    AssetMap<render::MeshHandle> m_meshes;
+    struct MeshEntry
+    {
+        render::MeshHandle mesh;
+        std::optional<render::MeshBounds> bounds;
+    };
+
+    AssetMap<MeshEntry> m_meshes;
     AssetMap<rhi::TextureHandle> m_textures;
     std::unordered_set<std::string> m_warned;
     Stats m_stats;

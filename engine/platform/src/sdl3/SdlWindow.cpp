@@ -14,6 +14,18 @@ SdlWindow::SdlWindow(SDL_Window* window)
 
 SdlWindow::~SdlWindow()
 {
+    for (SDL_Cursor*& cursor : m_cursors)
+    {
+        if (cursor)
+        {
+            SDL_DestroyCursor(cursor);
+            cursor = nullptr;
+        }
+    }
+    if (m_mouseCaptured)
+    {
+        SDL_CaptureMouse(false);
+    }
     if (m_window)
     {
         SDL_DestroyWindow(m_window);
@@ -59,6 +71,83 @@ void SdlWindow::SetTitle(std::string_view title)
 {
     const std::string terminated(title);
     SDL_SetWindowTitle(m_window, terminated.c_str());
+}
+
+void SdlWindow::SetTextInputActive(bool active)
+{
+    if (active == m_textInput)
+    {
+        return;
+    }
+    m_textInput = active;
+    if (active)
+    {
+        SDL_StartTextInput(m_window);
+    }
+    else
+    {
+        SDL_StopTextInput(m_window);
+    }
+}
+
+void SdlWindow::SetCursor(MouseCursor cursor)
+{
+    if (cursor == m_cursor)
+    {
+        return;
+    }
+    m_cursor = cursor;
+    if (cursor == MouseCursor::Hidden)
+    {
+        SDL_HideCursor();
+        return;
+    }
+    SDL_SystemCursor system = SDL_SYSTEM_CURSOR_DEFAULT;
+    switch (cursor)
+    {
+    case MouseCursor::TextInput:
+        system = SDL_SYSTEM_CURSOR_TEXT;
+        break;
+    case MouseCursor::ResizeAll:
+        system = SDL_SYSTEM_CURSOR_MOVE;
+        break;
+    case MouseCursor::ResizeNS:
+        system = SDL_SYSTEM_CURSOR_NS_RESIZE;
+        break;
+    case MouseCursor::ResizeEW:
+        system = SDL_SYSTEM_CURSOR_EW_RESIZE;
+        break;
+    case MouseCursor::ResizeNESW:
+        system = SDL_SYSTEM_CURSOR_NESW_RESIZE;
+        break;
+    case MouseCursor::ResizeNWSE:
+        system = SDL_SYSTEM_CURSOR_NWSE_RESIZE;
+        break;
+    case MouseCursor::Hand:
+        system = SDL_SYSTEM_CURSOR_POINTER;
+        break;
+    case MouseCursor::NotAllowed:
+        system = SDL_SYSTEM_CURSOR_NOT_ALLOWED;
+        break;
+    default:
+        break;
+    }
+    SDL_Cursor*& slot = m_cursors[static_cast<int>(cursor)];
+    if (!slot)
+    {
+        slot = SDL_CreateSystemCursor(system);
+    }
+    SDL_SetCursor(slot);
+    SDL_ShowCursor();
+}
+
+void SdlWindow::SetMouseCapture(bool captured)
+{
+    if (captured != m_mouseCaptured)
+    {
+        m_mouseCaptured = captured;
+        SDL_CaptureMouse(captured);
+    }
 }
 
 void* SdlWindow::GetNativeHandle() const

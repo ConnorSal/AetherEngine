@@ -190,6 +190,7 @@ void RingBufferLogSink::Write(const LogMessage& message)
     entry.text.assign(message.text);
     m_next = (m_next + 1) % m_entries.size();
     m_count = std::min(m_count + 1, m_entries.size());
+    ++m_changes;
 }
 
 std::vector<RingBufferLogSink::Entry> RingBufferLogSink::Snapshot() const
@@ -210,6 +211,13 @@ void RingBufferLogSink::Clear()
     std::scoped_lock lock(m_mutex);
     m_next = 0;
     m_count = 0;
+    ++m_changes;
+}
+
+u64 RingBufferLogSink::GetChangeCount() const
+{
+    std::scoped_lock lock(m_mutex);
+    return m_changes;
 }
 
 } // namespace aether

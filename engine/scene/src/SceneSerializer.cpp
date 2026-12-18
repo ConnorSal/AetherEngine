@@ -16,21 +16,6 @@ constexpr std::string_view kFormatName = "AetherScene";
 constexpr std::string_view kHeader = "AetherEngine scene. Plain text with stable IDs so it merges in Git.\n"
                                      "See docs/scene-format.md before editing by hand.";
 
-class SceneEntityResolver final : public refl::IEntityResolver
-{
-public:
-    explicit SceneEntityResolver(const Scene& scene)
-        : m_scene(scene)
-    {
-    }
-
-    u64 ToStableId(u32 entity) const override { return m_scene.GetId(Entity(entity)).value; }
-    u32 FromStableId(u64 stableId) const override { return m_scene.FindById(EntityId{stableId}).value; }
-
-private:
-    const Scene& m_scene;
-};
-
 DataNode SerializeEntity(const Scene& scene, Entity entity, const std::vector<const IComponentPool*>& pools,
                          const refl::SerializeContext& context)
 {

@@ -1,3 +1,10 @@
+// AetherEditor: the scene editor.
+//
+//   AetherEditor.exe [--scene <file>] [--reset-layout] [--warp] [--d3d-debug] [--no-vsync] [--max-frames N]
+//
+//   --scene <file>   open this scene at startup (otherwise a new scene with a camera, a light and a cube)
+//   --reset-layout   start with the default panel layout (Window > Reset Layout does the same while running)
+#include <aether/platform/FileSystem.h>
 #include <aether/runtime/RendererCommandLine.h>
 
 #include "EditorApp.h"
@@ -15,10 +22,15 @@ int main(int argc, char** argv)
     desc.maxFps = 0; // vsync paces the loop
     aether::ApplyCommandLine(desc, commandLine);
 
-    aether::render::RendererDesc rendererDesc;
-    rendererDesc.clearColor = {0.10f, 0.11f, 0.13f};
-    aether::ApplyCommandLine(rendererDesc, commandLine);
+    aether::editor::EditorAppDesc editorDesc;
+    editorDesc.renderer.clearColor = {0.10f, 0.11f, 0.13f};
+    aether::ApplyCommandLine(editorDesc.renderer, commandLine);
+    if (const auto value = commandLine.GetValue("scene"))
+    {
+        editorDesc.scenePath = aether::fs::Path(std::string(*value));
+    }
+    editorDesc.resetLayout = commandLine.HasFlag("reset-layout");
 
-    aether::editor::EditorApp app(std::move(desc), std::move(rendererDesc));
+    aether::editor::EditorApp app(std::move(desc), std::move(editorDesc));
     return app.Run();
 }

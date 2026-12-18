@@ -17,6 +17,21 @@ struct Extent2D
     friend constexpr bool operator==(Extent2D, Extent2D) = default;
 };
 
+// Mouse cursor shapes (IWindow::SetCursor).
+enum class MouseCursor : u8
+{
+    Arrow,
+    TextInput,
+    ResizeAll,
+    ResizeNS,
+    ResizeEW,
+    ResizeNESW,
+    ResizeNWSE,
+    Hand,
+    NotAllowed,
+    Hidden,
+};
+
 struct WindowDesc
 {
     std::string title = "AetherEngine";
@@ -44,6 +59,13 @@ public:
     virtual bool HasFocus() const = 0;
 
     virtual void SetTitle(std::string_view title) = 0;
+
+    // While text input is on, typed characters arrive as EventType::TextInput (with the OS input method for
+    // languages that need one). Turn it on while a text field has focus.
+    virtual void SetTextInputActive(bool active) = 0;
+    virtual void SetCursor(MouseCursor cursor) = 0;
+    // While captured, the window keeps receiving mouse events when the mouse leaves it (dragging).
+    virtual void SetMouseCapture(bool captured) = 0;
 
     // HWND on Windows, for creating a DX12 swap chain. nullptr where there is no native handle.
     virtual void* GetNativeHandle() const = 0;

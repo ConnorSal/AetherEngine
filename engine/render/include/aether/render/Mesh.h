@@ -22,6 +22,15 @@ struct MeshData
     std::vector<u32> indices; // counter-clockwise triangles face outwards
 };
 
+// Axis-aligned box around a mesh, in the mesh's own space.
+struct MeshBounds
+{
+    Vec3 min;
+    Vec3 max;
+};
+
+MeshBounds ComputeBounds(const MeshData& mesh);
+
 // Procedural meshes until the glTF importer arrives in milestone 6. All are centred on the origin.
 MeshData MakeCube(f32 size = 1.0f);
 MeshData MakeSphere(f32 radius = 0.5f, u32 segments = 32, u32 rings = 16);

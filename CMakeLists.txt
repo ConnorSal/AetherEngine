@@ -44,7 +44,8 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 
 add_subdirectory(engine)
 
-if(AETHER_BUILD_EDITOR)
+# The tests need the editor's core library even when the editor executable is switched off.
+if(AETHER_BUILD_EDITOR OR AETHER_BUILD_TESTS)
     add_subdirectory(editor)
 endif()
 

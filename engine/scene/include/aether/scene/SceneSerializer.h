@@ -1,6 +1,7 @@
 #pragma once
 
 #include <aether/platform/FileSystem.h>
+#include <aether/reflection/Serialize.h>
 #include <aether/scene/Scene.h>
 
 #include <string>
@@ -19,6 +20,22 @@
 
 namespace aether
 {
+
+// Translates Entity fields to and from stable IDs for the serializer, using the objects of one scene.
+class SceneEntityResolver final : public refl::IEntityResolver
+{
+public:
+    explicit SceneEntityResolver(const Scene& scene)
+        : m_scene(scene)
+    {
+    }
+
+    u64 ToStableId(u32 entity) const override { return m_scene.GetId(Entity(entity)).value; }
+    u32 FromStableId(u64 stableId) const override { return m_scene.FindById(EntityId{stableId}).value; }
+
+private:
+    const Scene& m_scene;
+};
 
 // Bumped when the layout of the file itself changes (component data has its own per-type version).
 inline constexpr u32 kSceneFormatVersion = 1;

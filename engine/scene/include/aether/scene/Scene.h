@@ -197,6 +197,13 @@ public:
         }
     }
 
+    // Calls fn(Entity, const T&) for every component of type T, in pool order.
+    template<typename T, typename Fn>
+    void Each(Fn&& fn) const
+    {
+        const_cast<Scene*>(this)->Each<T>([&](Entity entity, const T& component) { fn(entity, component); });
+    }
+
     // Type-erased access by type ID (serializer, Inspector, scripting).
     void* AddComponent(Entity entity, refl::TypeId type);
     bool RemoveComponent(Entity entity, refl::TypeId type);

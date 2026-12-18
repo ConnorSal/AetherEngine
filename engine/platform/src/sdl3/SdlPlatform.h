@@ -19,6 +19,7 @@ public:
     std::unique_ptr<IWindow> OpenWindow(const WindowDesc& desc) override;
     void PollEvents(std::vector<Event>& out) override;
     void WaitForEvents(u32 timeoutMs) override;
+    void ShowFileDialog(const FileDialogDesc& desc, FileDialogCallback callback) override;
 
 private:
     bool m_initialized = false;

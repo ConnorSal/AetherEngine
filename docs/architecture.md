@@ -29,7 +29,9 @@ Each layer calls only the layer below it.
 | `HelloScene`        | `samples/`          | Engine                        | 3         |
 | `HelloRender`       | `samples/`          | Engine                        | 2         |
 | `Aether::Engine`    | `engine/`           | umbrella over all engine libs | 1         |
-| `AetherEditor`      | `editor/`           | Engine (+ Dear ImGui, M4)     | 1         |
+| `Aether::EditorCore`| `editor/core`       | Scene, Platform               | 4         |
+| `Aether::EditorLib` | `editor/src`        | EditorCore, Engine, Dear ImGui| 4         |
+| `AetherEditor`      | `editor/`           | EditorLib                     | 1         |
 | `HelloWindow`       | `samples/`          | Engine                        | 1         |
 | `AetherTests`       | `tests/`            | Engine, doctest               | 1         |
 | `AetherScripting`   | `scripting/`        | .NET 10 SDK (`dotnet build`)  | 1 (stub)  |
@@ -49,6 +51,11 @@ The editor, samples, scripting and tests are separate targets **(spec)**.
 the event loop because the spec already uses SDL3 for keyboard, mouse and gamepad input (milestone 7), and SDL
 input needs SDL-owned windows. SDL stays a private dependency of `Aether::Platform`; no SDL header leaks out.
 `IWindow::GetNativeHandle()` returns the `HWND` the DX12 swap chain is created on.
+
+Input events (`aether/platform/Event.h`) carry keys by scan code (`Key`, so WASD stays put on every layout),
+modifiers, mouse buttons, wheel and text input, with mouse positions in drawable pixels from the top-left.
+`IWindow` also sets the mouse cursor, mouse capture and text input mode; `IPlatform::ShowFileDialog` opens a
+native open or save dialog and answers through a callback (possibly on another thread).
 
 ## Main loop
 
@@ -129,6 +136,10 @@ material)` and `DrawSprite(sprite)`, then `RenderFrame()` builds the graph:
   colours look as authored), sRGB encode into the `R8G8B8A8_UNORM` back buffer.
 
 Without a window the renderer draws into an offscreen target; `ReadbackOutput()` returns its pixels (GPU tests).
+
+For the editor, `SetViewTarget(texture)` sends the tonemapped scene into a texture (the Scene view) instead of
+the back buffer, and `SetOverlay(IRenderOverlay*)` adds a final **Overlay** pass that draws into the back buffer
+after everything else (the ImGui user interface).
 Meshes are generated procedurally (`MakeCube`, `MakeSphere`, `MakePlane`) until the glTF importer (M6).
 
 ## Reflection
@@ -180,6 +191,26 @@ highest-priority Camera, the first directional Light, every MeshRenderer and Spr
 `AssetRef`s through names the application registered (`builtin/Cube`, `builtin/Sphere`, `builtin/Plane` built
 in; real asset GUIDs in milestone 6) and submits them.
 
+## Editor
+
+Three layers, so the player build (and engine code) never links editor code **(spec)**:
+
+- `editor/core` (`Aether::EditorCore`): everything that needs no user interface, tested on every platform.
+  `UndoStack` of `ICommand`s; commands for create, delete, duplicate, re-parent, rename, add and remove
+  components, component edits and scene settings. Commands refer to game objects by stable `EntityId` and
+  keep their state as `DataNode` snapshots made by the reflection serializer, so undoing a delete brings back
+  the same IDs, components and references from other objects. A drag or a typed edit is merged into one step.
+  Also `Selection` (ordered IDs, the last is primary), `SceneDocument` (scene, undo stack, selection, file,
+  dirty state), the editor camera, ray and picking maths and the transform gizmo.
+- `editor/src` (`Aether::EditorLib`): the Dear ImGui backends (`ImGuiRenderer`, `ImGuiPlatform`), `Editor`
+  (menus, shortcuts, docking layout, file actions) and the panels. ImGui texture IDs are bindless indices + 1,
+  so any engine texture can be shown with `ImGui::Image`.
+- `AetherEditor`: `EditorApp` wires the renderer, ImGui and the editor into the main loop. The panel layout
+  is kept in `AetherEditor.ini` next to the executable.
+
+The gizmo is our own code (`editor/core/Gizmo.h`) rather than ImGuizmo: it draws through ImGui draw lists but
+its maths is testable without ImGui, and it does not pin the ImGui version.
+
 ## Logging
 
 `AE_LOG_INFO("Category", "format {}", args...)` and friends (Trace, Debug, Info, Warn, Error, Fatal).
@@ -224,8 +255,7 @@ come later behind the same API).
 
 vcpkg in manifest mode, pinned by the registry baseline in `vcpkg-configuration.json` (works with both a vcpkg clone and the copy bundled with Visual Studio), triplet `x64-windows` (dynamic CRT,
 DLLs copied next to each executable after build). Current: SDL3, doctest, DirectX-Headers, the D3D12 Agility
-SDK (`directx12-agility`) and DXC (`directx-dxc`, build-time only). Planned, per the spec: Dear ImGui
-(M4), cgltf, ufbx, stb (M6), Box2D v3, Jolt (M7), miniaudio (M7), and the .NET 10 `nethost` package (M5).
+SDK (`directx12-agility`) and DXC (`directx-dxc`, build-time only). Dear ImGui (`imgui[docking-experimental]`, M4). Planned, per the spec: cgltf, ufbx, stb (M6), Box2D v3, Jolt (M7), miniaudio (M7), and the .NET 10 `nethost` package (M5).
 
 ## Testing
 
@@ -233,5 +263,7 @@ doctest. `tests/` mirrors the engine folders (`tests/core`, `tests/platform`, ..
 CTest entry, labelled by suite. `smoke.HelloWindow` runs the sample for 120 frames and is labelled `smoke`, so
 CI can skip it with `--label-exclude smoke` (`smoke.HelloRender` likewise). The `gpu` suite renders offscreen
 on WARP and reads pixels back, so it runs in CI without a graphics card. Render graph tests use a recording
-fake device (`tests/render/FakeDevice.h`). The reflection and scene tests are platform-independent; a
-`gpu` test renders a scene loaded from text.
+fake device (`tests/render/FakeDevice.h`). The reflection, scene and editor-core tests are
+platform-independent; a `gpu` test renders a scene loaded from text. The editor UI tests run the panels in an
+ImGui context without a window (clicks and drags all over the window, shortcuts), and `gpu` tests draw ImGui
+and the Scene view on WARP.

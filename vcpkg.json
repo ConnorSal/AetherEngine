@@ -8,6 +8,12 @@
     "directx-dxc",
     "directx-headers",
     "directx12-agility",
+    {
+      "name": "imgui",
+      "features": [
+        "docking-experimental"
+      ]
+    },
     "sdl3"
   ],
   "default-features": [
