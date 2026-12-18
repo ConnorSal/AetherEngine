@@ -27,14 +27,16 @@ function(aether_add_module name)
     aether_configure_target(${target} "Engine")
 endfunction()
 
+# Copies the DLLs an executable needs next to it. Every executable shares bin/, so several post-build steps
+# may copy the same DLL at once: cmake/CopyRuntimeDlls.cmake skips files that are already in place and retries
+# when another build step holds the file.
 function(aether_copy_runtime_dlls target)
     if(WIN32)
         add_custom_command(TARGET ${target} POST_BUILD
-            # 'cmake -E true' when there is nothing to copy: copy_if_different fails on an empty list.
-            COMMAND ${CMAKE_COMMAND} -E
-                $<IF:$<BOOL:$<TARGET_RUNTIME_DLLS:${target}>>,copy_if_different,true>
-                $<TARGET_RUNTIME_DLLS:${target}> $<TARGET_FILE_DIR:${target}>
-            COMMAND_EXPAND_LISTS
+            COMMAND ${CMAKE_COMMAND}
+                "-DAETHER_DLLS=$<JOIN:$<TARGET_RUNTIME_DLLS:${target}>,|>"
+                "-DAETHER_DESTINATION=$<TARGET_FILE_DIR:${target}>"
+                -P "${PROJECT_SOURCE_DIR}/cmake/CopyRuntimeDlls.cmake"
             VERBATIM)
     endif()
 endfunction()
