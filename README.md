@@ -1,0 +1,72 @@
+# AetherEngine
+
+A 2D and 3D game engine with a C++20 core, a Dear ImGui editor and C# scripting on .NET 10 CoreCLR.
+Version 1 targets **Windows x64** with **DirectX 12**.
+
+Status: **milestone 1** (repository skeleton, CMake, platform window and main loop, logging, math, tests).
+See [docs/architecture.md](docs/architecture.md) for the layout, the layering rules and the conventions, and
+[docs/roadmap.md](docs/roadmap.md) for the milestones.
+
+## Requirements
+
+- Windows 10 or 11, x64
+- Visual Studio 2022 17.10 or newer with the "Desktop development with C++" workload
+  (MSVC v143, CMake 3.28+, Ninja, and clang-format from the "C++ Clang tools" component)
+- [vcpkg](https://github.com/microsoft/vcpkg), with `VCPKG_ROOT` pointing at it. The copy that ships with
+  Visual Studio works: run `vcpkg integrate install` once, or set `VCPKG_ROOT` yourself.
+- Later milestones: the .NET 10 SDK (milestone 5)
+
+Dependencies (SDL3, doctest, and later the rest) are declared in [vcpkg.json](vcpkg.json) and installed
+automatically on the first configure.
+
+## Build and run
+
+From a **Developer PowerShell for VS 2022** in the repository root:
+
+```powershell
+cmake --preset windows-dev          # configure (first run installs vcpkg packages, a few minutes)
+cmake --build --preset windows-dev  # build
+ctest --preset windows-dev          # run the unit tests and the window smoke test
+
+.\build\windows-dev\bin\HelloWindow.exe     # sample: window + main loop, logs FPS every second
+.\build\windows-dev\bin\AetherEditor.exe    # editor shell (empty window for now)
+```
+
+Or all three steps at once: `cmake --workflow --preset windows-dev`.
+
+| Preset            | Configuration  | Asserts | Use it for                            |
+|-------------------|----------------|---------|---------------------------------------|
+| `windows-debug`   | Debug          | on      | stepping through code                 |
+| `windows-dev`     | RelWithDebInfo | on      | everyday work: fast, still debuggable |
+| `windows-release` | Release        | off     | shipping builds and profiling         |
+| `windows-vs2022`  | multi-config   | on      | generating a Visual Studio solution   |
+
+Visual Studio: *File > Open > Folder* on the repository and pick a preset from the toolbar.
+VS Code: install the CMake Tools extension and pick a preset.
+
+Useful switches for any app: `--max-frames N` (exit after N frames), `--log-level trace|debug|info|warn|error`.
+Logs also go to `build/<preset>/bin/Logs/<AppName>.log`.
+
+## Code style
+
+`clang-format` with the repository's [.clang-format](.clang-format):
+
+```powershell
+cmake --build --preset windows-dev --target format        # reformat everything
+cmake --build --preset windows-dev --target format-check  # what CI runs
+```
+
+## Repository layout
+
+```
+cmake/        CMake helpers (compiler flags, module and executable helpers, clang-format targets)
+docs/         architecture, conventions and roadmap
+engine/       C++ engine, one static library per layer
+  core/       Aether::Core      types, asserts, logging, math
+  platform/   Aether::Platform  window, events, timing, file I/O (SDL3 backend behind interfaces)
+  runtime/    Aether::Runtime   Application and main loop
+editor/       AetherEditor executable (Dear ImGui from milestone 4)
+scripting/    C# engine API (AetherEngine.Scripting), built with dotnet build
+samples/      sample applications (HelloWindow)
+tests/        doctest unit tests for the engine modules
+```

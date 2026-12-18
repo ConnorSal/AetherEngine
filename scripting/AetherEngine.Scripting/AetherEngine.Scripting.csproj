@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The C# engine API that game scripts reference. Hosted in CoreCLR by the engine (milestone 5). -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>AetherEngine</RootNamespace>
+    <AssemblyName>AetherEngine.Scripting</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

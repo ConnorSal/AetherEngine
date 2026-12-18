@@ -1,0 +1,22 @@
+# Build trees
+/build/
+/install/
+/out/
+vcpkg_installed/
+
+# IDEs
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.user
+*.suo
+CMakeUserPresets.json
+
+# .NET
+bin/
+obj/
+
+# Runtime output
+Logs/
+*.log

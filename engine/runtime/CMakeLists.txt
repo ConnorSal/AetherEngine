@@ -1,0 +1,9 @@
+aether_add_module(Runtime
+    SOURCES
+        include/aether/runtime/Application.h
+        include/aether/runtime/CommandLine.h
+        src/Application.cpp
+        src/CommandLine.cpp
+    PUBLIC_DEPS
+        Aether::Core
+        Aether::Platform)
