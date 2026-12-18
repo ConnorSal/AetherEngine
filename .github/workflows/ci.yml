@@ -24,6 +24,12 @@ jobs:
           & "$env:RUNNER_TEMP/vcpkg/bootstrap-vcpkg.bat" -disableMetrics
           "VCPKG_ROOT=$env:RUNNER_TEMP/vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append
 
+      - name: Get the .NET 10 SDK
+        # C# scripting: CoreCLR hosting (nethost comes from the SDK's app host pack) and 'dotnet build'.
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
       - name: Set up MSVC environment
         uses: ilammy/msvc-dev-cmd@v1
         with:

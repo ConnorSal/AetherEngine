@@ -297,8 +297,8 @@ void RestoreComponent(Scene& scene, Entity entity, refl::TypeId type, const refl
         return;
     }
     const refl::TypeInfo& info = scene.FindPool(type)->GetType();
-    info.destruct(component);
-    info.construct(component);
+    info.Destruct(component);
+    info.Construct(component);
     const SceneEntityResolver resolver(scene);
     refl::SerializeContext context;
     context.entities = &resolver;

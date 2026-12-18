@@ -152,9 +152,17 @@ struct TypeInfo
     void (*upgrade)(DataNode& data, u32 fromVersion) = nullptr;
     std::vector<FieldInfo> fields;
 
-    void (*construct)(void* memory) = nullptr; // default-construct in place
-    void (*destruct)(void* object) = nullptr;
-    void (*copy)(void* destination, const void* source) = nullptr; // copy-assign
+    // Lifetime functions. They receive the TypeInfo itself, so one function serves every type whose layout
+    // is only known at run time (script components, see DynamicType.h).
+    void (*construct)(const TypeInfo& type, void* memory) = nullptr; // default-construct in place
+    void (*destruct)(const TypeInfo& type, void* object) = nullptr;
+    void (*copy)(const TypeInfo& type, void* destination, const void* source) = nullptr; // copy-assign
+    // Owned by whoever registered the type. Run-time types keep their default field values here.
+    const void* userData = nullptr;
+
+    void Construct(void* memory) const { construct(*this, memory); }
+    void Destruct(void* object) const { destruct(*this, object); }
+    void Copy(void* destination, const void* source) const { copy(*this, destination, source); }
 
     const FieldInfo* FindField(std::string_view fieldName) const;
 };
@@ -224,9 +232,13 @@ public:
         requires std::is_enum_v<E>
     EnumBuilder<E> Enum(std::string_view name);
 
-    // Run-time registration (C# types). Replaces an existing type with the same ID.
+    // Run-time registration (C# types). Replaces an existing type with the same ID; the TypeInfo stays at the
+    // same address, so pointers to it stay valid.
     TypeInfo& Register(TypeInfo info);
     bool Unregister(TypeId id);
+    // Run-time enum registration (C# enums), keyed by name. Replaces an existing enum with the same name in
+    // place.
+    EnumInfo& RegisterEnum(EnumInfo info);
 
     const TypeInfo* Find(TypeId id) const;
     const TypeInfo* FindByName(std::string_view name) const { return Find(TypeId::FromName(name)); }
@@ -401,10 +413,11 @@ TypeBuilder<T> TypeRegistry::Struct()
     info.alignment = static_cast<u32>(alignof(T));
     info.origin = TypeOrigin::Native;
     info.fields.clear();
-    info.construct = [](void* memory) { new (memory) T(); };
-    info.destruct = [](void* object) { static_cast<T*>(object)->~T(); };
-    info.copy = [](void* destination, const void* source)
+    info.construct = [](const TypeInfo&, void* memory) { new (memory) T(); };
+    info.destruct = [](const TypeInfo&, void* object) { static_cast<T*>(object)->~T(); };
+    info.copy = [](const TypeInfo&, void* destination, const void* source)
     { *static_cast<T*>(destination) = *static_cast<const T*>(source); };
+    info.userData = nullptr;
     return TypeBuilder<T>(*this, info);
 }
 

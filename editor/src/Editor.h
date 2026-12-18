@@ -20,6 +20,11 @@
 #include <unordered_map>
 #include <vector>
 
+namespace aether
+{
+class ScriptEngine;
+}
+
 namespace aether::editor
 {
 
@@ -31,7 +36,8 @@ struct EditorServices
     render::Renderer* renderer = nullptr;
     SceneRenderer* sceneRenderer = nullptr;
     std::shared_ptr<RingBufferLogSink> log;
-    fs::Path defaultSceneFolder; // where Open and Save As dialogs start
+    fs::Path defaultSceneFolder;     // where Open and Save As dialogs start
+    ScriptEngine* scripts = nullptr; // C# scripts (null when scripting is not built or did not start)
 };
 
 // The editor's user interface: docked Hierarchy, Inspector, Scene view and Console panels, the main menu,
@@ -89,6 +95,9 @@ public:
 
     const char* GetTitle() const;
 
+    // Script types are about to change (hot reload). Called by the script engine's reload callbacks.
+    void OnScriptsReloading();
+
 private:
     friend class HierarchyPanel;
     friend class InspectorPanel;
@@ -104,6 +113,7 @@ private:
     };
 
     void DrawMainMenu();
+    void DrawScriptsMenu();
     void DrawDockSpace();
     void BuildDefaultLayout(ImGuiID dockspace);
     void DrawUnsavedChangesPopup();

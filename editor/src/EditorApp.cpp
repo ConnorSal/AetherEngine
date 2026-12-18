@@ -5,6 +5,10 @@
 
 #include <imgui.h>
 
+#if defined(AETHER_HAS_SCRIPTING)
+#    include <aether/scripting/ScriptEngine.h>
+#endif
+
 #include <algorithm>
 
 namespace aether::editor
@@ -31,6 +35,27 @@ bool EditorApp::OnInit()
     log::AddSink(m_logSink);
 
     RegisterSceneTypes();
+
+#if defined(AETHER_HAS_SCRIPTING)
+    // C# script components: their types are loaded (and hot reloaded) so the Inspector can add and edit
+    // them. Scripts do not run in the editor yet; HelloScripts runs them.
+    m_scripts = std::make_unique<ScriptEngine>();
+    m_scripts->SetReloadCallbacks(
+        [this]
+        {
+            if (m_editor)
+            {
+                m_editor->OnScriptsReloading();
+            }
+        },
+        nullptr);
+    if (!m_scripts->Initialize())
+    {
+        AE_LOG_WARN(kLog,
+                    "C# scripting is not available (see the messages above); the editor runs without it");
+        m_scripts.reset();
+    }
+#endif
 
     if (!m_renderer.Initialize(&GetWindow(), m_editorDesc.renderer))
     {
@@ -73,6 +98,9 @@ bool EditorApp::OnInit()
     services.sceneRenderer = m_sceneRenderer.get();
     services.log = m_logSink;
     services.defaultSceneFolder = fs::GetExecutableDirectory() / "Scenes";
+#if defined(AETHER_HAS_SCRIPTING)
+    services.scripts = m_scripts.get();
+#endif
     m_editor = std::make_unique<Editor>(std::move(services));
     if (io.IniFilename && !fs::Exists(fs::Path(m_iniPath)))
     {
@@ -146,6 +174,14 @@ void EditorApp::LoadFonts(f32 /*scale*/)
 
 void EditorApp::OnUpdate(f64 dt)
 {
+#if defined(AETHER_HAS_SCRIPTING)
+    if (m_scripts)
+    {
+        // The document replaces its Scene object on New and Open; hot reload keeps the current one.
+        m_scripts->SetScene(&m_editor->GetScene());
+        m_scripts->Update(static_cast<f32>(dt));
+    }
+#endif
     m_imguiPlatform.NewFrame(dt);
     ImGui::NewFrame();
     m_editor->DrawUi(dt);
@@ -200,6 +236,13 @@ void EditorApp::OnCloseRequested()
 
 void EditorApp::OnShutdown()
 {
+#if defined(AETHER_HAS_SCRIPTING)
+    if (m_scripts)
+    {
+        m_scripts->Shutdown();
+        m_scripts.reset();
+    }
+#endif
     m_editor.reset();
     m_renderer.SetOverlay(nullptr);
     if (m_imgui)

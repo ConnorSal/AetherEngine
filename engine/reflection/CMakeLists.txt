@@ -4,11 +4,13 @@ aether_add_module(Reflection
     SOURCES
         include/aether/reflection/AssetRef.h
         include/aether/reflection/DataNode.h
+        include/aether/reflection/DynamicType.h
         include/aether/reflection/Serialize.h
         include/aether/reflection/TypeId.h
         include/aether/reflection/TypeInfo.h
         include/aether/reflection/Yaml.h
         src/DataNode.cpp
+        src/DynamicType.cpp
         src/Serialize.cpp
         src/TypeRegistry.cpp
         src/Yaml.cpp

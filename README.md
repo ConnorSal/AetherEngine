@@ -3,8 +3,9 @@
 A 2D and 3D game engine with a C++20 core, a Dear ImGui editor and C# scripting on .NET 10 CoreCLR.
 Version 1 targets **Windows x64** with **DirectX 12**.
 
-Status: **milestone 2** (DirectX 12 RHI, render graph, and a renderer drawing lit 3D meshes and 2D sprites
-through one pipeline), on top of milestone 1 (CMake, platform window and main loop, logging, math, tests).
+Status: **milestone 5** (C# scripting: .NET 10 CoreCLR hosted through nethost/hostfxr, the C# engine API,
+script components whose public fields show in the Inspector, and hot reload), on top of the editor shell (4),
+scenes saved as text (3), the DirectX 12 renderer (2) and the platform layer (1).
 See [docs/architecture.md](docs/architecture.md) for the layout, the layering rules and the conventions, and
 [docs/roadmap.md](docs/roadmap.md) for the milestones.
 
@@ -27,7 +28,10 @@ See [docs/architecture.md](docs/architecture.md) for the layout, the layering ru
 - [vcpkg](https://github.com/microsoft/vcpkg), with `VCPKG_ROOT` pointing at it. The Developer PowerShell sets
   it when Visual Studio's vcpkg component is installed (`echo $env:VCPKG_ROOT` to check). A standalone clone
   works too. The registry baseline is pinned in [vcpkg-configuration.json](vcpkg-configuration.json).
-- Later milestones: the .NET 10 SDK (milestone 5)
+- The **.NET 10 SDK** (C# scripting). In any PowerShell: `winget install Microsoft.DotNet.SDK.10`, or the
+  x64 installer from <https://dotnet.microsoft.com/download/dotnet/10.0>. Then open a new terminal and check
+  with `dotnet --version` (it should print 10.0.something). To build without scripting, configure with
+  `-DAETHER_BUILD_SCRIPTING=OFF`.
 
 Dependencies (SDL3, doctest, the DirectX 12 headers, Agility SDK and shader compiler, and later the rest) are
 declared in [vcpkg.json](vcpkg.json) and installed automatically on the first configure.
@@ -49,6 +53,7 @@ cmake --preset windows-dev          # configure (first run installs vcpkg packag
 cmake --build --preset windows-dev  # build
 ctest --preset windows-dev          # run the unit tests and the window smoke test
 
+.\build\windows-dev\bin\HelloScripts.exe    # sample: C# script components with hot reload (milestone 5)
 .\build\windows-dev\bin\HelloScene.exe      # sample: a scene saved as text, loaded back and drawn (milestone 3)
 .\build\windows-dev\bin\HelloRender.exe     # sample: lit 3D meshes and 2D sprites (milestone 2)
 .\build\windows-dev\bin\HelloWindow.exe     # sample: window + main loop, logs FPS every second
@@ -76,6 +81,20 @@ Renderer switches: `--warp` (software rasterizer), `--no-vsync`, `--d3d-debug` a
 by default in Debug builds; `--no-d3d-debug` turns them off).
 Logs also go to `build/<preset>/bin/Logs/<AppName>.log`.
 
+## C# scripts
+
+A script is a C# class derived from `AetherEngine.Script` with public fields and `OnCreate`, `OnUpdate(float dt)`
+and `OnDestroy` overrides; see [scripting/README.md](scripting/README.md). The sample's scripts are in
+`samples/hello_scripts/Scripts`. While HelloScripts or the editor runs, edit a script and rebuild it:
+
+```powershell
+dotnet build samples\hello_scripts\Scripts
+```
+
+The running program reloads the new code within a second and keeps the field values. The script project builds
+into `build\windows-dev\bin\Scripts`; for another preset add
+`-p:AetherBinDir=<full path of build\<preset>\bin\>`.
+
 ## Code style
 
 `clang-format` with the repository's [.clang-format](.clang-format):
@@ -99,8 +118,9 @@ engine/       C++ engine, one static library per layer
   runtime/    Aether::Runtime   Application and main loop
   scene/      Aether::Scene     game objects, transform hierarchy, components, scene files
   scenerender/ Aether::SceneRender draws scenes with the renderer
+  scripting/  Aether::Scripting the CoreCLR host (nethost/hostfxr), binding layer, script components, hot reload
 editor/       the editor: core/ (undo, selection, gizmo maths; no UI), src/ (Dear ImGui panels), shaders/
-scripting/    C# engine API (AetherEngine.Scripting), built with dotnet build
-samples/      sample applications (HelloWindow, HelloRender, HelloScene)
+scripting/    C# engine API (AetherEngine.Scripting) and Aether.Scripts.props for script projects
+samples/      sample applications (HelloWindow, HelloRender, HelloScene, HelloScripts with its C# scripts)
 tests/        doctest unit tests for the engine modules and the editor
 ```

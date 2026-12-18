@@ -156,6 +156,19 @@ bool TypeRegistry::Unregister(TypeId id)
     return m_types.erase(id) > 0;
 }
 
+EnumInfo& TypeRegistry::RegisterEnum(EnumInfo info)
+{
+    AE_ASSERT_MSG(!info.name.empty(), "A registered enum needs a name");
+    info.id = TypeId::FromName(info.name);
+    std::unique_ptr<EnumInfo>& slot = m_enums[info.id];
+    if (!slot)
+    {
+        slot = std::make_unique<EnumInfo>();
+    }
+    *slot = std::move(info);
+    return *slot;
+}
+
 const TypeInfo* TypeRegistry::Find(TypeId id) const
 {
     const auto it = m_types.find(id);

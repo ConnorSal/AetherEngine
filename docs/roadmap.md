@@ -4,7 +4,7 @@
 2. **DX12 RHI and render graph drawing a lit 3D mesh and a 2D sprite.** Done.
 3. **Scene, game objects, transforms, reflection, and saving and loading scenes as text.** Done.
 4. **Editor shell with Hierarchy, Inspector, Scene view gizmos and undo.** Done.
-5. CoreCLR hosting, the C# API, script components and hot reload.
+5. **CoreCLR hosting, the C# API, script components and hot reload.** Done.
 6. Asset importer with GUIDs and the cache.
 7. Input, then physics in 2D and 3D, then audio.
 8. Lighting and shadows, then the animator, then VFX.
@@ -53,6 +53,18 @@ Out of scope for v1: other platforms, tilemaps, a profiler, navigation and AI, n
   continuous drag or edit is one step.
 - New, open, save and save as from the editor with native file dialogs and an unsaved-changes prompt.
 
-## Milestone 5 plan (next)
+## Milestone 5 (done)
 
-- CoreCLR hosting through `nethost`, the C# engine API, script components and hot reload.
+- `engine/scripting` (`Aether::Scripting`): .NET 10 CoreCLR hosted through nethost and hostfxr; the binding
+  layer (two function pointer tables); `ScriptEngine` with script instances and hot reload.
+- `scripting/AetherEngine.Scripting`: the C# engine API (`Script` with `OnCreate`, `OnUpdate(float dt)` and
+  `OnDestroy`; `GameObject`, `Transform`, `MeshRenderer`, `Log`, `Time`, `Color`, `AssetRef`, attributes) and one
+  collectible `AssemblyLoadContext` per script assembly.
+- Script components: public fields registered as reflection metadata at run time (`refl::MakeDynamicType`,
+  `DynamicComponentPool`), so they are saved in scene files and edited in the Inspector with undo.
+- Hot reload after `dotnet build`, keeping field values; scripts that disappear keep their data.
+- Sample `HelloScripts` with C# scripts; the editor's Scripts menu; `scripting` tests on the real runtime.
+
+## Milestone 6 plan (next)
+
+- Asset importer with stable GUIDs and the content-addressed import cache.

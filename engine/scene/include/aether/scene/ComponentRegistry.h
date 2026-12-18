@@ -55,9 +55,14 @@ public:
         return Add(type);
     }
 
-    // Run-time registration (script components). Give it an index from AllocateIndex().
+    // Run-time registration (script components). Give it an index from AllocateIndex(), and keep using the
+    // same index when the type is registered again (after a script reload), so scenes find their pool.
     const ComponentType& Add(const ComponentType& type);
     static u32 AllocateIndex() { return detail::NextComponentIndex(); }
+    // Takes a run-time type off the list (its script was removed). Scenes keep their (empty) pool of it.
+    bool Remove(refl::TypeId id);
+    // The pool factory for run-time types (DynamicComponentPool).
+    static std::unique_ptr<IComponentPool> CreateDynamicPool(const refl::TypeInfo& info);
 
     const ComponentType* Find(refl::TypeId id) const;
     const ComponentType* FindByName(std::string_view name) const

@@ -11,6 +11,9 @@ add_subdirectory(scene)     # Aether::Scene     game objects, transform hierarch
 if(WIN32)
     add_subdirectory(scenerender) # Aether::SceneRender draws scenes with the renderer
 endif()
+if(AETHER_BUILD_SCRIPTING)
+    add_subdirectory(scripting) # Aether::Scripting  the CoreCLR host and the C# binding layer
+endif()
 
 # Umbrella target for applications built on the engine (editor, samples, the player).
 add_library(AetherEngine INTERFACE)
@@ -19,4 +22,7 @@ target_link_libraries(AetherEngine INTERFACE
     Aether::Core Aether::Platform Aether::Reflection Aether::Runtime Aether::Scene)
 if(WIN32)
     target_link_libraries(AetherEngine INTERFACE Aether::Rhi Aether::Render Aether::SceneRender)
+endif()
+if(AETHER_BUILD_SCRIPTING)
+    target_link_libraries(AetherEngine INTERFACE Aether::Scripting)
 endif()

@@ -65,6 +65,11 @@ const refl::TypeRegistry& Registry()
 
 std::string PrettyName(std::string_view name)
 {
+    // Script components are named by their C# full name ("HelloScripts.Rotator"): show the class name.
+    if (const usize dot = name.rfind('.'); dot != std::string_view::npos && dot + 1 < name.size())
+    {
+        name = name.substr(dot + 1);
+    }
     std::string result;
     result.reserve(name.size() + 4);
     for (usize i = 0; i < name.size(); ++i)
@@ -101,11 +106,17 @@ InspectorPanel::~InspectorPanel()
     ReleaseScratch();
 }
 
+void InspectorPanel::OnTypesChanging()
+{
+    CommitEdit();
+    ReleaseScratch();
+}
+
 void InspectorPanel::ReleaseScratch()
 {
     if (m_scratchType && m_scratchObject)
     {
-        m_scratchType->destruct(m_scratchObject);
+        m_scratchType->Destruct(m_scratchObject);
     }
     m_scratchType = nullptr;
     m_scratchObject = nullptr;
@@ -292,12 +303,12 @@ void InspectorPanel::DrawComponent(const refl::TypeInfo& type, std::span<const E
             void* aligned = defaults.data();
             usize space = defaults.size();
             aligned = std::align(type.alignment, type.size, aligned, space);
-            type.construct(aligned);
+            type.Construct(aligned);
             const SceneEntityResolver resolver(scene);
             refl::SerializeContext serializeContext;
             serializeContext.entities = &resolver;
             const refl::DataNode defaultData = refl::SerializeObject(type, aligned, serializeContext);
-            type.destruct(aligned);
+            type.Destruct(aligned);
             for (const Entity entity : entities)
             {
                 changes.push_back(
@@ -331,8 +342,8 @@ void InspectorPanel::DrawComponent(const refl::TypeInfo& type, std::span<const E
         void* aligned = m_scratch.data();
         usize space = m_scratch.size();
         aligned = std::align(std::max<usize>(type.alignment, 1), type.size, aligned, space);
-        type.construct(aligned);
-        type.copy(aligned, pool->GetRaw(primary));
+        type.Construct(aligned);
+        type.Copy(aligned, pool->GetRaw(primary));
         m_scratchType = &type;
         m_scratchObject = aligned;
 

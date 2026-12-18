@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Version 2 of the test scripts: the same assembly name as v1, with changed fields and code. -->
+  <Import Project="../../../../scripting/Aether.Scripts.props" />
+  <PropertyGroup>
+    <AssemblyName>TestScripts</AssemblyName>
+    <RootNamespace>TestScripts</RootNamespace>
+  </PropertyGroup>
+</Project>
