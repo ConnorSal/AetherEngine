@@ -10,6 +10,7 @@
 #include <imgui.h>
 #include <ImGuiRenderer.h>
 
+#include <ostream> // doctest prints std::string_view operands through operator<<
 #include <vector>
 
 using namespace aether;

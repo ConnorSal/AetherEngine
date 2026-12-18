@@ -6,6 +6,7 @@
 
 #include <doctest/doctest.h>
 
+#include <ostream> // doctest prints std::string_view operands through operator<<
 #include <string>
 #include <vector>
 

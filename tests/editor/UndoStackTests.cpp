@@ -4,6 +4,7 @@
 #include <doctest/doctest.h>
 
 #include <memory>
+#include <ostream> // doctest prints std::string_view operands through operator<<
 #include <string>
 
 using namespace aether;

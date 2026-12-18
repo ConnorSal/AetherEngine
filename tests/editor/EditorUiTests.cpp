@@ -7,6 +7,8 @@
 #include <Editor.h>
 #include <imgui.h>
 
+#include <ostream> // doctest prints std::string_view operands through operator<<
+
 using namespace aether;
 using namespace aether::editor;
 
