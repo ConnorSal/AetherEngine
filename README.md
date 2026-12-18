@@ -49,6 +49,7 @@ cmake --preset windows-dev          # configure (first run installs vcpkg packag
 cmake --build --preset windows-dev  # build
 ctest --preset windows-dev          # run the unit tests and the window smoke test
 
+.\build\windows-dev\bin\HelloScene.exe      # sample: a scene saved as text, loaded back and drawn (milestone 3)
 .\build\windows-dev\bin\HelloRender.exe     # sample: lit 3D meshes and 2D sprites (milestone 2)
 .\build\windows-dev\bin\HelloWindow.exe     # sample: window + main loop, logs FPS every second
 .\build\windows-dev\bin\AetherEditor.exe    # editor shell (a cleared window for now)
@@ -88,15 +89,18 @@ cmake --build --preset windows-dev --target format-check  # what CI runs
 
 ```
 cmake/        CMake helpers (compiler flags, module and executable helpers, clang-format targets)
-docs/         architecture, conventions and roadmap
+docs/         architecture, conventions, roadmap and the scene file format
 engine/       C++ engine, one static library per layer
   core/       Aether::Core      types, asserts, logging, math, handles, allocators
   platform/   Aether::Platform  window, events, timing, file I/O (SDL3 backend behind interfaces)
   rhi/        Aether::Rhi       render hardware interface over Direct3D 12 (bindless, shader model 6.6)
+  reflection/ Aether::Reflection type metadata, YAML-style text format, serializer
   render/     Aether::Render    render graph, renderer, HLSL shaders (render/shaders)
   runtime/    Aether::Runtime   Application and main loop
+  scene/      Aether::Scene     game objects, transform hierarchy, components, scene files
+  scenerender/ Aether::SceneRender draws scenes with the renderer
 editor/       AetherEditor executable (Dear ImGui from milestone 4)
 scripting/    C# engine API (AetherEngine.Scripting), built with dotnet build
-samples/      sample applications (HelloWindow, HelloRender)
+samples/      sample applications (HelloWindow, HelloRender, HelloScene)
 tests/        doctest unit tests for the engine modules
 ```
