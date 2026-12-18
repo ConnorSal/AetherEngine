@@ -22,7 +22,11 @@ Each layer calls only the layer below it.
 | `Aether::Platform`  | `engine/platform`   | Core, SDL3 (private)          | 1         |
 | `Aether::Rhi`       | `engine/rhi`        | Core, D3D12 (private)         | 2         |
 | `Aether::Render`    | `engine/render`     | Core, Platform, Rhi           | 2         |
+| `Aether::Reflection`| `engine/reflection` | Core                          | 3         |
 | `Aether::Runtime`   | `engine/runtime`    | Core, Platform, Render        | 1         |
+| `Aether::Scene`     | `engine/scene`      | Core, Platform, Reflection    | 3         |
+| `Aether::SceneRender`| `engine/scenerender`| Scene, Render                | 3         |
+| `HelloScene`        | `samples/`          | Engine                        | 3         |
 | `HelloRender`       | `samples/`          | Engine                        | 2         |
 | `Aether::Engine`    | `engine/`           | umbrella over all engine libs | 1         |
 | `AetherEditor`      | `editor/`           | Engine (+ Dear ImGui, M4)     | 1         |
@@ -31,7 +35,7 @@ Each layer calls only the layer below it.
 | `AetherScripting`   | `scripting/`        | .NET 10 SDK (`dotnet build`)  | 1 (stub)  |
 
 Modules planned for later milestones slot in as more `engine/<module>` libraries, each added with
-`aether_add_module()`: `jobs`, `reflection`, `scene`, `assets`, `input`, `physics`,
+`aether_add_module()`: `jobs`, `assets`, `input`, `physics`,
 `audio`, `animation`, `vfx`, `ui`, `scripting` (the native host). The rule stays the same: a module may only
 link modules from a lower layer, and engine code never links editor code (spec: the player build leaves out
 all editor code).
@@ -127,6 +131,55 @@ material)` and `DrawSprite(sprite)`, then `RenderFrame()` builds the graph:
 Without a window the renderer draws into an offscreen target; `ReadbackOutput()` returns its pixels (GPU tests).
 Meshes are generated procedurally (`MakeCube`, `MakeSphere`, `MakePlane`) until the glTF importer (M6).
 
+## Reflection
+
+`aether::refl` in `engine/reflection`. Type metadata is plain data: a `TypeInfo` is a name, a size, a version
+and a list of `FieldInfo`s (name, byte offset, kind, flags such as `Color`, `NoSerialize`, a range and a
+tooltip), plus function pointers to construct, destroy and copy an instance. Field kinds: bool, i32, u32,
+f32, string, Vec2/3/4, Quat, enum, `AssetRef`, `Entity` (a game object reference), nested struct, and
+`std::vector` of any of these.
+
+- A C++ type names itself with `AE_REFLECT_TYPE(Name)` and registers its fields with the builder:
+  `registry.Struct<Light>().Field("color", &Light::color).Color()`. Registration is explicit, at startup;
+  nothing is registered by static constructors.
+- **Type IDs are FNV-1a 64 of the type name**, the same in every run and every language. The C# layer
+  (milestone 5) registers script types at run time with `TypeRegistry::Register` (`TypeOrigin::Managed`),
+  and script components keep their public fields in a native buffer laid out by that `TypeInfo`, so the
+  serializer and the Inspector handle C++ and C# types with the same code. Nothing is ever called by name
+  through reflection **(spec)**: reflection describes data only.
+- `DataNode` is a format-neutral tree (scalars, sequences, insertion-ordered maps, each with its source line).
+  `Serialize.h` turns reflected objects into DataNodes and back; `Yaml.h` turns DataNodes into text and back.
+- Reading is forgiving: missing fields keep defaults, unknown fields and bad values become warnings.
+  Types bump `TypeInfo::version` and supply `upgrade` when their saved layout changes.
+
+## Scene and game objects
+
+`aether::Scene` in `engine/scene` **(spec: one object model)**.
+
+- A game object is an `Entity`, a generation-checked handle (stale handles are detected), with a name, a
+  **stable `EntityId`** (random 64 bits, saved in files) and a Transform. Every game object has a Transform.
+- **Hierarchy**: ordered child lists (first child, next and previous sibling) in each object's record, root
+  objects in the same kind of list. `SetParent` refuses cycles and by default keeps the world position.
+  `UpdateWorldTransforms()` computes every world matrix in one pre-order walk with no allocation;
+  `ComputeWorldMatrix()` gives a current matrix for one object between updates.
+- **Components in packed arrays** **(spec)**: one `ComponentPool<T>` per type, a sparse set: components in a
+  contiguous array with their entities beside it, a sparse array by entity slot for O(1) lookup,
+  swap-and-pop removal. `scene.Each<T>(fn)` iterates linearly. Pools are reached in O(1) through a dense
+  per-type index; type-erased access by `TypeId` (`AddComponent`, `FindPool`) serves the serializer, and
+  later the Inspector and scripting.
+- `ComponentRegistry` lists the component types and a pool factory for each, so files can create components
+  by type name. Game code registers its own components the same way (`HelloScene` registers `Spin`).
+- Built-in components so far: Transform, Camera, MeshRenderer, SpriteRenderer, Light. The rest of the spec's
+  list arrives with its systems.
+- Components a file names but this program doesn't know (a script assembly that isn't loaded) are kept as
+  DataNodes and written back on save, so nothing is lost.
+- Scene files: see [scene-format.md](scene-format.md). `SaveSceneToFile` writes through a temporary file.
+
+`SceneRenderer` (`engine/scenerender`) sits above both the scene and the renderer: it takes the
+highest-priority Camera, the first directional Light, every MeshRenderer and SpriteRenderer, resolves their
+`AssetRef`s through names the application registered (`builtin/Cube`, `builtin/Sphere`, `builtin/Plane` built
+in; real asset GUIDs in milestone 6) and submits them.
+
 ## Logging
 
 `AE_LOG_INFO("Category", "format {}", args...)` and friends (Trace, Debug, Info, Warn, Error, Fatal).
@@ -180,4 +233,5 @@ doctest. `tests/` mirrors the engine folders (`tests/core`, `tests/platform`, ..
 CTest entry, labelled by suite. `smoke.HelloWindow` runs the sample for 120 frames and is labelled `smoke`, so
 CI can skip it with `--label-exclude smoke` (`smoke.HelloRender` likewise). The `gpu` suite renders offscreen
 on WARP and reads pixels back, so it runs in CI without a graphics card. Render graph tests use a recording
-fake device (`tests/render/FakeDevice.h`).
+fake device (`tests/render/FakeDevice.h`). The reflection and scene tests are platform-independent; a
+`gpu` test renders a scene loaded from text.

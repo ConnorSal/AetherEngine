@@ -9,10 +9,15 @@ set(AETHER_TEST_SOURCES
     core/MathTests.cpp
     platform/ClockTests.cpp
     platform/FileSystemTests.cpp
-    runtime/CommandLineTests.cpp)
+    reflection/TypeRegistryTests.cpp
+    reflection/YamlTests.cpp
+    runtime/CommandLineTests.cpp
+    scene/SceneSerializerTests.cpp
+    scene/SceneTests.cpp)
 if(WIN32)
     list(APPEND AETHER_TEST_SOURCES
         gpu/RendererGpuTests.cpp
+        gpu/SceneRendererGpuTests.cpp
         render/FakeDevice.h
         render/MeshTests.cpp
         render/RenderGraphTests.cpp

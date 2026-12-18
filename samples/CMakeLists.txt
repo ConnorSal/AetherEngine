@@ -1,4 +1,5 @@
 add_subdirectory(hello_window)
 if(WIN32)
     add_subdirectory(hello_render)
+    add_subdirectory(hello_scene)
 endif()

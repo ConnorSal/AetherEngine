@@ -120,6 +120,21 @@ public:
         }
     }
 
+    template<typename Fn>
+    void ForEach(Fn&& fn) const
+    {
+        for (u32 i = 0; i < m_slots.size(); ++i)
+        {
+            if (m_slots[i].alive)
+            {
+                fn(HandleType::Make(i, m_slots[i].generation), m_slots[i].value);
+            }
+        }
+    }
+
+    // One past the highest slot index ever used: size per-handle side tables with it.
+    u32 Capacity() const { return static_cast<u32>(m_slots.size()); }
+
 private:
     struct Slot
     {

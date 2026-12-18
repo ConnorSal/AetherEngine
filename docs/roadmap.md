@@ -2,7 +2,7 @@
 
 1. **Repository skeleton, CMake, platform window and loop, logging, math, and tests.** Done.
 2. **DX12 RHI and render graph drawing a lit 3D mesh and a 2D sprite.** Done.
-3. Scene, game objects, transforms, reflection, and saving and loading scenes as text.
+3. **Scene, game objects, transforms, reflection, and saving and loading scenes as text.** Done.
 4. Editor shell with Hierarchy, Inspector, Scene view gizmos and undo.
 5. CoreCLR hosting, the C# API, script components and hot reload.
 6. Asset importer with GUIDs and the cache.
@@ -27,9 +27,21 @@ Out of scope for v1: other platforms, tilemaps, a profiler, navigation and AI, n
 - Window resize through `WindowPixelSizeChanged`; vsync present replaces the `maxFps` cap.
 - Sample `HelloRender`; GPU tests on the WARP software rasterizer run in CI.
 
-## Milestone 3 plan (next)
+## Milestone 3 (done)
 
-- `engine/scene`: scenes and game objects, transform hierarchy, components in packed arrays.
-- `engine/reflection`: type metadata for C++ components (C# types join in milestone 5).
-- Text scene format with stable IDs, saved and loaded, merge-friendly (spec).
-- The renderer takes Mesh Renderer, Sprite Renderer, Camera and Light components instead of direct calls.
+- `engine/reflection` (`Aether::Reflection`): data-only type metadata (`TypeInfo`, `FieldInfo`, `EnumInfo`)
+  with type IDs hashed from names, so C# types (milestone 5) register the same way at run time; a
+  format-neutral `DataNode` tree; the YAML-style text reader and writer; one reflection-driven serializer
+  with per-type versions and upgrade steps.
+- `engine/scene` (`Aether::Scene`): `Scene`, game objects as generation-checked `Entity` handles with random
+  64-bit stable IDs, an ordered transform hierarchy, components in packed sparse-set arrays, built-in
+  Transform, Camera, MeshRenderer, SpriteRenderer and Light, and scene files (`docs/scene-format.md`).
+- `engine/scenerender` (`Aether::SceneRender`): `SceneRenderer` draws a scene's components with the renderer.
+- Sample `HelloScene`: builds a scene, saves it, loads it back, renders it and reloads the file when it changes.
+
+## Milestone 4 plan (next)
+
+- Dear ImGui in the editor, docked panels: Hierarchy, Inspector (drawn from reflection), Scene view with
+  gizmos, Console (the log ring buffer).
+- Undo and redo as commands over scene changes; edits of several selected objects.
+- Open and save scenes from the editor.
