@@ -171,7 +171,8 @@ bool D3D12Device::Initialize(const DeviceDesc& desc)
     if (desc.enableDebugLayer)
     {
         ComPtr<ID3D12Debug> debug;
-        if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug))))
+        const HRESULT debugHr = D3D12GetDebugInterface(IID_PPV_ARGS(&debug));
+        if (SUCCEEDED(debugHr))
         {
             debug->EnableDebugLayer();
             AE_LOG_INFO(kLogCategory, "D3D12 debug layer enabled");
@@ -187,8 +188,10 @@ bool D3D12Device::Initialize(const DeviceDesc& desc)
         }
         else
         {
-            AE_LOG_WARN(kLogCategory, "D3D12 debug layer requested but not available (is "
-                                      "D3D12\\d3d12SDKLayers.dll next to the executable?)");
+            AE_LOG_WARN(kLogCategory,
+                        "D3D12 debug layer requested but not available (HRESULT 0x{:08X}; is "
+                        "D3D12\\d3d12SDKLayers.dll next to the executable?)",
+                        static_cast<u32>(debugHr));
         }
     }
 
@@ -295,9 +298,12 @@ bool D3D12Device::CreateDeviceForAdapter(IDXGIAdapter1* adapter)
     const std::string name = ToUtf8(adapterDesc.Description);
 
     ComPtr<ID3D12Device> device;
-    if (FAILED(D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&device))))
+    const HRESULT hr = D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&device));
+    if (FAILED(hr))
     {
-        AE_LOG_WARN(kLogCategory, "Skipping adapter '{}': no Direct3D 12 feature level 12_0", name);
+        AE_LOG_WARN(kLogCategory,
+                    "Skipping adapter '{}': no Direct3D 12 feature level 12_0 (HRESULT 0x{:08X})", name,
+                    static_cast<u32>(hr));
         return false;
     }
     m_device = device;
